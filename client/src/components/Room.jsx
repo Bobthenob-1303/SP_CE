@@ -1,0 +1,256 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Canvas } from '@react-three/fiber';
+import { PerformanceMonitor } from '@react-three/drei';
+import { useStableCallback } from './scene/hooks';
+import { CAMERA, CATALOGUE, LABELS, OBJECT } from './scene/config';
+import { bufferToBase64, loadLibrary, readModelFile, removeFromLibrary, saveToLibrary } from './scene/models';
+import { degToRad, floorBounds } from './scene/helpers';
+import { Ground, PlacementGhost, PopoverTracker, SceneLights, SharedObject, TeleportMarker } from './scene/World';
+import { NameTagTracker, OtherPlayers, PlayerController } from './scene/Players';
+import { MoveKeys, ObjectPopover, ObjectToolbar, RoomHeader, VoicePanel } from './scene/RoomUI';
+import { voice, volumeAt } from '../networking/voice';
+import { RENDER, VOICE } from './scene/config';
+
+function loadColors() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(OBJECT.colorStorageKey) || '{}');
+    return Object.fromEntries(Object.entries(saved).filter(([, value]) => /^#[0-9a-f]{6}$/i.test(value)));
+  } catch { return {}; }
+}
+
+// ==========================================
+// 3D SCENE
+// ==========================================
+function RoomScene({ teleporting, cooling, teleport, onTeleport, onTeleportRequest, nameLayer, objects, models, players, myId, space, active, placing, ghostColor, ghostRotation, panelRef,
+  onActivate, onHover, onDismiss, onUpdateObject, onSpin, onGhostSpin, onPlace, onMove }) {
+  const localPlayer = players.find(player => player.id === myId);
+  const bounds = useMemo(() => floorBounds(space.floorSize), [space.floorSize]);
+  // Render resolution adapts: it drops when the frame rate drops and creeps back up when it recovers.
+  const [dpr, setDpr] = useState(RENDER.startDpr);
+  return <Canvas shadows="basic" dpr={dpr} gl={{ powerPreference: 'high-performance' }}
+    camera={{ position: CAMERA.followOffset, fov: CAMERA.fov }} onPointerMissed={onDismiss}>
+    <PerformanceMonitor onChange={({ factor }) => setDpr(Math.min(RENDER.maxDpr, Math.max(RENDER.minDpr, Math.round((RENDER.minDpr + (RENDER.maxDpr - RENDER.minDpr) * factor) * 10) / 10)))} />
+    <color attach="background" args={[space.backgroundColor]} />
+    <SceneLights brightness={space.brightness} />
+    <Ground bounds={bounds} floorColor={space.floorColor} showGrid={space.showGrid} />
+
+    {objects.map(object => <SharedObject key={object.id} bounds={bounds} object={object} model={models.get(object.modelId)}
+      active={active?.id === object.id} placing={Boolean(placing) || teleporting}
+      snap={space.snapToGrid} rotatable={space.allowRotation}
+      onActivate={onActivate} onHover={onHover} onUpdate={onUpdateObject} onSpin={onSpin} />)}
+    {active && <PopoverTracker object={active} panelRef={panelRef} />}
+    {teleporting && <TeleportMarker bounds={bounds} disabled={cooling} onTeleport={onTeleportRequest} />}
+    {placing && <PlacementGhost bounds={bounds} shape={placing} color={ghostColor} rotation={ghostRotation} snap={space.snapToGrid}
+      rotatable={space.allowRotation} objects={objects} onPlace={onPlace} onSpin={onGhostSpin} />}
+
+    <NameTagTracker layer={nameLayer} />
+    <OtherPlayers players={players} myId={myId} gridMovement={space.gridMovement} objects={objects} />
+    {localPlayer?.entered && <PlayerController bounds={bounds} localPlayer={localPlayer} objects={objects}
+      collide={space.allowCollision} gridMovement={space.gridMovement} teleport={teleport}
+      onMove={onMove} onTeleport={onTeleport} />}
+  </Canvas>;
+}
+
+// ==========================================
+// ROOM PAGE: state, keyboard shortcuts and the HTML panels
+// ==========================================
+function Room({ room, objects, models, players, myId, ownerId, space, onAddObject, onUploadModel, onDuplicateObject, onUpdateObject,
+  onDeleteObject, onMove, onTeleport, onLeave, error, voice: voiceState, onToggleVoice, onToggleMute }) {
+  const [activeId, setActiveId] = useState(null);   // object whose panel is open
+  const [hoveredId, setHoveredId] = useState(null); // object under the cursor
+  const [placing, setPlacing] = useState(null);     // shape being placed, or null
+  const [ghostRotation, setGhostRotation] = useState(0);
+  const panelRef = useRef(null);
+  const [shiftDown, setShiftDown] = useState(false);   // SHIFT held: show the teleport tile
+  const [teleport, setTeleport] = useState(null);     // latest teleport request { id, x, z }
+  const [readyAt, setReadyAt] = useState(0);          // when you can teleport again (ms timestamp)
+  const [cooling, setCooling] = useState(false);
+  const [flash, setFlash] = useState(0);               // counts white screen flashes (fly teleport)
+  const nameLayer = useRef(null);  // holds the username tags above the avatars
+  const spinState = useRef(new Map()); // rotation not yet echoed back by the server
+  const latest = useRef(null);         // newest values for the keyboard listener
+
+  const [library, setLibrary] = useState([]);       // models you uploaded before (saved in this browser)
+  const [shapeColors, setShapeColors] = useState(loadColors);
+  const placingShape = placing?.startsWith('model:') ? 'model' : placing;
+
+  const active = objects.find(object => object.id === activeId) || null;
+  const isOwner = myId === ownerId;
+  const canPlace = isOwner || space.guestsCanPlace;
+  const canDelete = isOwner || space.guestsCanDelete;
+
+  // ---------- actions ----------
+  // Several wheel / key events can land before the server echoes the first one, so they accumulate.
+  function spinObject(id, delta) {
+    if (!space.allowRotation) return;
+    const object = objects.find(item => item.id === id);
+    if (!object) return;
+    const previous = spinState.current.get(id);
+    const now = performance.now();
+    const base = previous && now - previous.at < 300 ? previous.value : (object.rotation || 0);
+    const value = base + delta;
+    spinState.current.set(id, { value, at: now });
+    onUpdateObject(id, { rotation: value });
+  }
+  function spinGhost(delta) {
+    if (space.allowRotation) setGhostRotation(rotation => rotation + delta);
+  }
+  const stableSpin = useStableCallback(spinObject);
+  const stableUpdate = useStableCallback(onUpdateObject);
+  function togglePlacing(shape) {
+    setPlacing(current => (current === shape ? null : shape));
+    setActiveId(null);
+    setHoveredId(null);
+  }
+  const colorOf = shape => shapeColors[shape] || OBJECT.colors[shape];
+  function place(x, z, keepPlacing) {
+    const extra = { position: [x, 0, z], rotation: space.allowRotation ? ghostRotation : 0 };
+    if (placingShape === 'model') {
+      const id = placing.slice('model:'.length);
+      const saved = library.find(item => item.id === id);
+      if (!saved) return;
+      if (!models.has(id)) onUploadModel({ id, name: saved.name, data: bufferToBase64(saved.buffer) });
+      onAddObject('model', { ...extra, modelId: id });
+    } else {
+      onAddObject(placing, { ...extra, color: colorOf(placingShape) });
+    }
+    if (!keepPlacing) setPlacing(null);
+  }
+  function changeColor(shape, value) {
+    setShapeColors(current => {
+      const next = { ...current, [shape]: value };
+      try { localStorage.setItem(OBJECT.colorStorageKey, JSON.stringify(next)); } catch { /* private mode */ }
+      return next;
+    });
+  }
+  async function uploadToLibrary(file) {
+    const model = await readModelFile(file);
+    await saveToLibrary(model);
+    setLibrary(current => [...current, model]);
+  }
+  async function removeFromLibraryById(id) {
+    await removeFromLibrary(id);
+    setLibrary(current => current.filter(item => item.id !== id));
+    setPlacing(current => (current === `model:${id}` ? null : current));
+  }
+  useEffect(() => { loadLibrary().then(setLibrary); }, []);
+
+  // ---------- keyboard: Esc closes things, Q / E rotate ----------
+  useEffect(() => {
+    latest.current = { placing, hoveredId, activeId, spinObject, spinGhost };
+  });
+  useEffect(() => {
+    function onKeyDown(event) {
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName || '')) return;
+      const key = event.key.toLowerCase();
+      const state = latest.current;
+      if (key === 'escape') { setPlacing(null); setActiveId(null); return; }
+      if (!state || (key !== 'q' && key !== 'e')) return;
+      const step = (key === 'e' ? 1 : -1) * degToRad(OBJECT.rotateStepDegrees);
+      if (state.placing) state.spinGhost(step);
+      else {
+        const target = state.hoveredId || state.activeId;
+        if (target) state.spinObject(target, step);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    document.body.style.cursor = placing ? 'crosshair' : hoveredId ? 'grab' : '';
+    return () => { document.body.style.cursor = ''; };
+  }, [placing, hoveredId]);
+
+  // ---------- SHIFT shows the teleport tile ----------
+  useEffect(() => {
+    const typing = event => /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName || '');
+    const down = event => { if (event.key === 'Shift' && !typing(event)) setShiftDown(true); };
+    const up = event => { if (event.key === 'Shift') setShiftDown(false); };
+    const off = () => setShiftDown(false);
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    window.addEventListener('blur', off);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', off);
+    };
+  }, []);
+  const teleporting = shiftDown && !placing; // SHIFT + click is already "keep placing" while placing
+
+  // ---------- voice chat ----------
+  // Connections follow who has voice on; volumes follow how far away everyone is.
+  useEffect(() => { voice.sync(players, myId, space.allowVoiceChat); }, [players, myId, space.allowVoiceChat, voiceState.on]);
+  const playersRef = useRef(players);
+  playersRef.current = players;
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const all = playersRef.current;
+      const me = all.find(player => player.id === myId);
+      if (!me) return;
+      for (const other of all) {
+        if (other.id === myId) continue;
+        const distance = Math.hypot(other.position[0] - me.position[0], other.position[2] - me.position[2]);
+        voice.setVolume(other.id, volumeAt(distance));
+      }
+    }, VOICE.updateMs);
+    return () => clearInterval(timer);
+  }, [myId]);
+
+  // ---------- teleport cooldown ----------
+  // The countdown on the SHIFT key ticks inside MoveKeys; here we only need to know when it ends.
+  useEffect(() => {
+    const wait = readyAt - Date.now();
+    if (wait <= 0) { setCooling(false); return undefined; }
+    setCooling(true);
+    const timer = setTimeout(() => setCooling(false), wait);
+    return () => clearTimeout(timer);
+  }, [readyAt]);
+  function requestTeleport(x, z) {
+    const time = Date.now();
+    if (time < readyAt) return;
+    setTeleport({ id: (teleport?.id || 0) + 1, x, z });
+    setReadyAt(time + space.teleportCooldown * 1000);
+    if (players.find(player => player.id === myId)?.settings?.moveEffect === 'fly') setFlash(count => count + 1);
+  }
+
+  // Permission to place can be switched off while a hologram is out.
+  useEffect(() => { if (!canPlace) setPlacing(null); }, [canPlace]);
+
+  // ---------- hint text ----------
+  let hint = null; // null = show the movement keys
+  if (placing) hint = LABELS.placing;
+  else if ((hoveredId || activeId) && space.allowRotation) hint = LABELS.rotate;
+
+  return <main className="shared-room">
+    <RoomScene nameLayer={nameLayer} objects={objects} models={models} players={players} myId={myId} space={space}
+      active={active} placing={placingShape} ghostColor={placingShape === 'model' ? '#ffffff' : colorOf(placingShape)} ghostRotation={ghostRotation} panelRef={panelRef}
+      onActivate={setActiveId} onHover={setHoveredId} onDismiss={() => setActiveId(null)}
+      onUpdateObject={stableUpdate} onSpin={stableSpin} onGhostSpin={spinGhost}
+      teleporting={teleporting} cooling={cooling} teleport={teleport} onTeleport={onTeleport}
+      onTeleportRequest={requestTeleport}
+      onPlace={place} onMove={onMove} />
+    <div className="name-layer" ref={nameLayer}>
+      {players.filter(player => player.entered).map(player => (
+        <span key={player.id} data-id={player.id} className="name-tag">
+          {player.settings?.name || 'PLAYER'}
+          {player.voice?.on && <i className={`tag-voice${player.voice.muted ? ' is-muted' : ''}`}>{player.voice.muted ? 'MUTED' : 'MIC'}</i>}
+        </span>
+      ))}
+    </div>
+    {flash > 0 && <div key={flash} className="teleport-flash" />}
+    <RoomHeader room={room} isOwner={isOwner} onLeave={onLeave} />
+    <VoicePanel voice={voiceState} allowed={space.allowVoiceChat} onToggleVoice={onToggleVoice} onToggleMute={onToggleMute} />
+    <ObjectToolbar placing={placing} disabled={!canPlace} onPick={togglePlacing}
+      items={[...CATALOGUE.items, ...library.map(item => ({ shape: 'model', id: item.id, label: item.name }))]}
+      colors={Object.fromEntries(CATALOGUE.items.map(item => [item.shape, colorOf(item.shape)]))}
+      onColor={changeColor} onUpload={uploadToLibrary} onRemove={removeFromLibraryById} />
+    {active && !placing && <ObjectPopover object={active} panelRef={panelRef}
+      canRotate={space.allowRotation} canDelete={canDelete} canDuplicate={canPlace}
+      onUpdate={onUpdateObject} onDuplicate={onDuplicateObject}
+      onDelete={id => { onDeleteObject(id); setActiveId(null); }} />}
+    <div className={`room-activity${error || hint ? '' : ' has-keys'}`}>{error || hint || <MoveKeys shiftDown={shiftDown} readyAt={readyAt} cooldownTotal={space.teleportCooldown} />}</div>
+  </main>;
+}
+export default Room;

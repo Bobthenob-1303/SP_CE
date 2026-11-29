@@ -1,0 +1,1913 @@
+/* ==========================================
+   1. VARIABLES — EDIT EVERYTHING HERE
+========================================== */
+
+:root {
+
+  /* ========================================
+     GLOBAL
+  ======================================== */
+
+  --background: #000000;
+  --text-color: #ffffff;
+  --base-size: 16px;
+  --font-family: Impact, "Arial Narrow", sans-serif;
+
+  /* PAGE */
+  --page-width: 100%;
+  --page-min-height: 100dvh;
+  --page-overflow: hidden;
+
+  /* ========================================
+     HOMEPAGE BUTTONS
+  ======================================== */
+
+  --button-background: #292929;
+  --button-hover: #383838;
+
+  --button-width: clamp(15rem, 10%, 15rem);
+  --button-height: clamp(10rem, 2dvh, 10rem);
+  --button-gap: 2rem;
+  --button-radius: 0.2rem;
+  --button-font-size: clamp(0.875rem, 1.3rem, 1.5rem);
+
+  --button-top: 10%;
+  --button-left: 50%;
+  --button-padding-x: 5%;
+  --button-transition: 0.2s;
+
+  /* Invisible extra clickable distance around each button */
+  --button-hitbox-extra: 0.75rem;
+
+  /* ========================================
+     TITLE
+  ======================================== */
+
+  --title-size: clamp(5rem, 18vw, 22rem);
+  --title-bottom: 8%;
+  --title-left: 0%;
+  --title-padding: 20%;
+  --title-letter-gap: clamp(0rem, 1vw, 1rem);
+  --title-line-height: 0.8;
+  --title-weight: 900;
+
+  /* ========================================
+     AVATAR / 3D CANVAS
+  ======================================== */
+
+  /* Canvas dimensions */
+  --avatar-width: 40vw;
+  --avatar-height: 100vh;
+
+  /* Canvas anchor position */
+  --avatar-top: 48%;
+  --avatar-left: 50%;
+
+  /* Position relative to canvas anchor */
+  --avatar-offset-x: 0rem;
+  --avatar-offset-y: 10rem;
+
+  /* Canvas transform */
+  --avatar-scale: 1;
+  --avatar-translate-x: -50%;
+  --avatar-translate-y: -52%;
+
+  /* Canvas outline */
+  --avatar-outline-width: 2px;
+  --avatar-outline-style: solid;
+  --avatar-outline-color: transparent;
+
+  /* Canvas display */
+  --avatar-canvas-display: block;
+  --avatar-canvas-width: 100%;
+  --avatar-canvas-height: 100%;
+
+  /* Canvas container behavior */
+  --avatar-position-mode: fixed;
+  --avatar-overflow: visible;
+
+  /* ========================================
+     UNDERSCORE
+  ======================================== */
+
+  --underscore-width: 20%;
+  --underscore-height: 0.8rem;
+  --underscore-bottom: 3%;
+  --underscore-left: 50%;
+
+  /* ========================================
+     HOMEPAGE LAYER ORDER
+  ======================================== */
+
+  --title-layer: 1;
+  --underscore-layer: 1;
+  --avatar-layer: 3;
+  --button-layer: 4;
+
+  /* ========================================
+     LOBBY MENU
+  ======================================== */
+
+  /* Colors */
+  --lobby-background: #101010;
+  --lobby-overlay: rgba(0, 0, 0, 0.85);
+  --lobby-text: #ffffff;
+  --lobby-input-background: #252525;
+
+  /* Panel */
+  --lobby-width: 25rem;
+  --lobby-padding: 2rem;
+  --lobby-gap: 1rem;
+  --lobby-radius: 0.5rem;
+
+  /* Input */
+  --lobby-input-width: 100%;
+  --lobby-input-height: 3.5rem;
+  --lobby-input-font-size: 1.5rem;
+  --lobby-input-letter-gap: 0.2rem;
+
+  /* Buttons */
+  --lobby-button-background: #292929;
+  --lobby-button-hover: #444444;
+  --lobby-button-height: 3rem;
+  --lobby-button-font-size: 1rem;
+
+  /* ========================================
+     SHARED 3D ROOM
+  ======================================== */
+
+  /* Canvas */
+  --room-background: #ffffff;
+  --room-canvas-width: 100%;
+  --room-canvas-height: 100%;
+
+  /* UI panels */
+  --room-ui-background: rgba(15, 15, 15, 0.9);
+  --room-ui-color: #ffffff;
+  --room-ui-radius: 0.5rem;
+  --room-ui-padding: 1rem;
+  --room-ui-gap: 0.75rem;
+  --room-ui-font-size: 0.9rem;
+
+  /* ========================================
+     ROOM HEADER
+  ======================================== */
+
+  --room-header-top: 1rem;
+  --room-header-left: 1.5rem;
+  --room-header-right: 1.5rem;
+  --room-header-gap: 1rem;
+
+  /* ========================================
+     OBJECT TOOLBAR
+  ======================================== */
+
+  --room-toolbar-bottom: 2rem;
+  --room-toolbar-left: 50%;
+  --room-toolbar-gap: 0.75rem;
+
+  /* ========================================
+     OBJECT EDITOR
+  ======================================== */
+
+  --room-editor-top: 6rem;
+  --room-editor-right: 1.5rem;
+  --room-editor-width: 13rem;
+  --room-editor-gap: 0.75rem;
+
+  --room-slider-width: 100%;
+  --room-slider-color: #ffffff;
+
+  /* ========================================
+     ROOM ACTIVITY INDICATOR
+  ======================================== */
+
+  --room-activity-bottom: 1.5rem;
+  --room-activity-left: 1.5rem;
+  --room-activity-width: 16rem;
+
+  /* ========================================
+     ROOM BUTTONS
+  ======================================== */
+
+  --room-button-background: #333333;
+  --room-button-hover: #555555;
+  --room-button-padding: 0.7rem 1rem;
+  --room-button-radius: 0.35rem;
+  --room-button-transition: 0.2s;
+
+  /* ========================================
+     CONNECTION STATUS
+  ======================================== */
+
+  --status-bottom: 1rem;
+  --status-left: 1rem;
+  --status-font-size: 0.75rem;
+  --status-color: #999999;
+
+  /* ========================================
+     ERROR MESSAGE
+  ======================================== */
+
+  --error-background: #591919;
+  --error-color: #ffffff;
+  --error-bottom: 3rem;
+  --error-padding: 1rem;
+  --error-radius: 0.5rem;
+
+  /* ========================================
+     ADDITIONAL LAYERS
+  ======================================== */
+
+  --room-ui-layer: 5;
+  --lobby-layer: 10;
+  --error-layer: 11;
+
+  /* ========================================
+     RESPONSIVE BREAKPOINTS
+     Reference values only
+  ======================================== */
+
+  --tablet-breakpoint: 900px;
+  --mobile-breakpoint: 600px;
+  --landscape-breakpoint: 450px;
+
+  /* ========================================
+     TABLET SETTINGS
+  ======================================== */
+
+  --tablet-button-gap: 1rem;
+
+  --tablet-title-size: clamp(4.5rem, 17vw, 10rem);
+  --tablet-title-letter-gap: 2rem;
+
+  --tablet-avatar-width: 90vw;
+  --tablet-avatar-height: 85dvh;
+
+  /* ========================================
+     MOBILE HOMEPAGE SETTINGS
+  ======================================== */
+
+  --mobile-button-width: 45%;
+  --mobile-button-gap: 0.75rem;
+  --mobile-button-radius: 0.8rem;
+  --mobile-button-font-size: 0.9rem;
+  --mobile-button-top: 7%;
+
+  --mobile-title-size: clamp(3rem, 18vw, 6rem);
+  --mobile-title-padding: 5%;
+  --mobile-title-letter-gap: 0.5rem;
+  --mobile-title-bottom: 12%;
+
+  --mobile-avatar-width: 95vw;
+  --mobile-avatar-height: 75dvh;
+
+  --mobile-underscore-width: 20%;
+  --mobile-underscore-height: 0.5rem;
+  --mobile-underscore-bottom: 5%;
+
+  /* ========================================
+     MOBILE ROOM SETTINGS
+  ======================================== */
+
+  --mobile-room-header-side: 0.5rem;
+  --mobile-room-header-gap: 0.5rem;
+
+  --mobile-room-toolbar-bottom: 1rem;
+  --mobile-room-toolbar-gap: 0.4rem;
+
+  --mobile-room-editor-top: 7rem;
+  --mobile-room-editor-right: 0.5rem;
+  --mobile-room-editor-width: 11rem;
+
+  --mobile-room-activity-left: 0.5rem;
+  --mobile-room-activity-bottom: 5rem;
+
+  --mobile-room-button-padding: 0.5rem 0.7rem;
+  --mobile-room-font-size: 0.8rem;
+
+  /* ========================================
+     SHORT SCREEN / LANDSCAPE SETTINGS
+  ======================================== */
+
+  --landscape-button-top: 3%;
+  --landscape-avatar-height: 90dvh;
+  --landscape-title-bottom: 4%;
+  /* ========================================
+     SETUP PAGE & TRANSITION
+  ======================================== */
+  --setup-background: #101010;
+  --setup-panel-background: #171717;
+  --setup-preview-background: #090909;
+  --setup-text: #ffffff;
+  --setup-muted: #a1a1a1;
+  --setup-padding: clamp(1.5rem, 5vw, 5rem);
+  --setup-title-size: clamp(2rem, 3.2vw, 4.5rem);
+  --setup-code-size: clamp(2rem, 4vw, 4rem);
+  --setup-code-gap: 0.3rem;
+  --setup-control-gap: 1.7rem;
+  --setup-panel-gap: 1.5rem;
+  --setup-button-background: #eeeeee;
+  --setup-button-text: #111111;
+  --setup-button-padding: 1rem 1.5rem;
+  --setup-button-radius: 0.3rem;
+  --setup-radius: 0.4rem;
+  --setup-slider-accent: #ffffff;
+  --setup-min-height: 100dvh;
+  --setup-mobile-preview-height: 42dvh;
+  --transition-color: #ffffff;
+  --transition-duration: 380ms;
+  --transition-layer: 100;
+
+}
+
+
+/* ==========================================
+   2. GLOBAL RESET
+========================================== */
+
+html {
+  font-size: var(--base-size);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+}
+
+body {
+  background: var(--background);
+  color: var(--text-color);
+  font-family: var(--font-family);
+}
+
+
+/* ==========================================
+   3. MAIN PAGE
+========================================== */
+
+.app {
+  position: relative;
+
+  width: var(--page-width);
+  min-height: var(--page-min-height);
+
+  overflow: var(--page-overflow);
+  background: var(--background);
+}
+
+
+/* ==========================================
+   4. HOMEPAGE BUTTONS
+========================================== */
+
+.top-buttons {
+  position: absolute;
+
+  top: var(--button-top);
+  left: var(--button-left);
+
+  transform: translateX(-50%);
+
+  display: flex;
+  justify-content: center;
+  gap: var(--button-gap);
+
+  width: var(--page-width);
+  padding: 0 var(--button-padding-x);
+
+  z-index: var(--button-layer);
+}
+
+.menu-button {
+  position: relative;
+  flex-shrink: 0;
+
+  width: var(--button-width);
+  height: var(--button-height);
+
+  background: var(--button-background);
+  color: var(--text-color);
+
+  border: none;
+  border-radius: var(--button-radius);
+
+  font-family: inherit;
+  font-size: var(--button-font-size);
+
+  cursor: pointer;
+
+  transition: background var(--button-transition);
+}
+
+.menu-button:hover {
+  background: var(--button-hover);
+}
+
+/* Expand the hit area invisibly without changing button size. */
+.menu-button::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--button-hitbox-extra));
+}
+
+.menu-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+
+/* ==========================================
+   5. TITLE
+========================================== */
+
+.title {
+  position: absolute;
+
+  bottom: var(--title-bottom);
+  left: var(--title-left);
+
+  width: var(--page-width);
+  padding: 0 var(--title-padding);
+
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+
+  font-size: var(--title-size);
+  font-weight: var(--title-weight);
+  line-height: var(--title-line-height);
+
+  z-index: var(--title-layer);
+}
+
+.title-left,
+.title-right {
+  display: flex;
+  gap: var(--title-letter-gap);
+}
+
+
+/* ==========================================
+   6. AVATAR / 3D CANVAS
+========================================== */
+
+.avatar-container {
+  position: var(--avatar-position-mode);
+
+  top: var(--avatar-top);
+  left: var(--avatar-left);
+
+  width: var(--avatar-width);
+  height: var(--avatar-height);
+
+  transform:
+    translate(
+      calc(var(--avatar-translate-x) + var(--avatar-offset-x)),
+      calc(var(--avatar-translate-y) + var(--avatar-offset-y))
+    )
+    scale(var(--avatar-scale));
+
+  outline:
+    var(--avatar-outline-width)
+    var(--avatar-outline-style)
+    var(--avatar-outline-color);
+
+  overflow: var(--avatar-overflow);
+
+  z-index: var(--avatar-layer);
+}
+
+.avatar-container canvas {
+  display: var(--avatar-canvas-display);
+
+  width: var(--avatar-canvas-width);
+  height: var(--avatar-canvas-height);
+}
+
+
+/* ==========================================
+   7. UNDERSCORE
+========================================== */
+
+.underscore {
+  position: absolute;
+
+  bottom: var(--underscore-bottom);
+  left: var(--underscore-left);
+
+  transform: translateX(-50%);
+
+  width: var(--underscore-width);
+  height: var(--underscore-height);
+
+  background: var(--text-color);
+  z-index: var(--underscore-layer);
+}
+
+
+/* ==========================================
+   8. LOBBY OVERLAY
+========================================== */
+
+.lobby-overlay {
+  position: fixed;
+  inset: 0;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  padding: 1rem;
+
+  background: var(--lobby-overlay);
+
+  z-index: var(--lobby-layer);
+}
+
+
+/* ==========================================
+   9. LOBBY PANEL
+========================================== */
+
+.lobby-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lobby-gap);
+
+  width: min(100%, var(--lobby-width));
+  padding: var(--lobby-padding);
+
+  background: var(--lobby-background);
+  color: var(--lobby-text);
+
+  border-radius: var(--lobby-radius);
+  text-align: center;
+}
+
+
+/* ==========================================
+   10. LOBBY INPUT
+========================================== */
+
+.lobby-panel input {
+  width: var(--lobby-input-width);
+  height: var(--lobby-input-height);
+
+  background: var(--lobby-input-background);
+  color: var(--lobby-text);
+
+  border: none;
+  border-radius: var(--lobby-radius);
+
+  font-family: inherit;
+  font-size: var(--lobby-input-font-size);
+  letter-spacing: var(--lobby-input-letter-gap);
+
+  text-align: center;
+}
+
+
+/* ==========================================
+   11. LOBBY BUTTONS
+========================================== */
+
+.lobby-panel button {
+  min-height: var(--lobby-button-height);
+
+  background: var(--lobby-button-background);
+  color: var(--lobby-text);
+
+  border: none;
+  border-radius: var(--lobby-radius);
+
+  font-family: inherit;
+  font-size: var(--lobby-button-font-size);
+
+  cursor: pointer;
+}
+
+.lobby-panel button:hover {
+  background: var(--lobby-button-hover);
+}
+
+
+/* ==========================================
+   12. SHARED 3D ROOM
+========================================== */
+
+.shared-room {
+  position: fixed;
+  inset: 0;
+
+  background: var(--room-background);
+  overflow: hidden;
+}
+
+.shared-room canvas {
+  display: block;
+
+  width: var(--room-canvas-width);
+  height: var(--room-canvas-height);
+}
+
+
+/* ==========================================
+   13. ROOM INTERFACE
+========================================== */
+
+.room-header,
+.room-toolbar,
+.object-editor,
+.room-activity {
+  position: absolute;
+
+  background: var(--room-ui-background);
+  color: var(--room-ui-color);
+
+  border-radius: var(--room-ui-radius);
+  padding: var(--room-ui-padding);
+
+  font-family: Arial, sans-serif;
+  font-size: var(--room-ui-font-size);
+
+  z-index: var(--room-ui-layer);
+}
+
+
+/* ==========================================
+   14. ROOM HEADER
+========================================== */
+
+.room-header {
+  top: var(--room-header-top);
+  left: var(--room-header-left);
+  right: var(--room-header-right);
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+
+  gap: var(--room-header-gap);
+}
+
+.room-header > div {
+  display: flex;
+  align-items: center;
+  gap: var(--room-ui-gap);
+}
+
+
+/* ==========================================
+   15. OBJECT TOOLBAR
+========================================== */
+
+.room-toolbar {
+  bottom: var(--room-toolbar-bottom);
+  left: var(--room-toolbar-left);
+
+  transform: translateX(-50%);
+
+  display: flex;
+  gap: var(--room-toolbar-gap);
+}
+
+
+/* ==========================================
+   16. OBJECT EDITOR
+========================================== */
+
+.object-editor {
+  top: var(--room-editor-top);
+  right: var(--room-editor-right);
+
+  width: var(--room-editor-width);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--room-editor-gap);
+}
+
+.object-editor input {
+  width: var(--room-slider-width);
+  accent-color: var(--room-slider-color);
+}
+
+
+/* ==========================================
+   17. ROOM ACTIVITY INDICATOR
+========================================== */
+
+.room-activity {
+  bottom: var(--room-activity-bottom);
+  left: var(--room-activity-left);
+
+  max-width: var(--room-activity-width);
+}
+
+
+/* ==========================================
+   18. ROOM BUTTONS
+========================================== */
+
+.room-header button,
+.room-toolbar button,
+.object-editor button {
+  background: var(--room-button-background);
+  color: var(--room-ui-color);
+
+  border: none;
+  border-radius: var(--room-button-radius);
+
+  padding: var(--room-button-padding);
+
+  font-family: inherit;
+  cursor: pointer;
+
+  transition: background var(--room-button-transition);
+}
+
+.room-header button:hover,
+.room-toolbar button:hover,
+.object-editor button:hover {
+  background: var(--room-button-hover);
+}
+
+
+/* ==========================================
+   19. CONNECTION STATUS
+========================================== */
+
+.connection-status {
+  position: fixed;
+
+  bottom: var(--status-bottom);
+  left: var(--status-left);
+
+  font-family: Arial, sans-serif;
+  font-size: var(--status-font-size);
+  color: var(--status-color);
+
+  z-index: var(--lobby-layer);
+}
+
+
+/* ==========================================
+   20. ERROR MESSAGE
+========================================== */
+
+.error-message {
+  position: fixed;
+
+  bottom: var(--error-bottom);
+  left: 50%;
+
+  transform: translateX(-50%);
+
+  background: var(--error-background);
+  color: var(--error-color);
+
+  padding: var(--error-padding);
+  border-radius: var(--error-radius);
+
+  z-index: var(--error-layer);
+}
+
+
+/* ==========================================
+   21. TABLET RESPONSIVENESS
+========================================== */
+
+@media (max-width: 900px) {
+
+  :root {
+    --button-gap: var(--tablet-button-gap);
+
+    --title-size: var(--tablet-title-size);
+    --title-letter-gap: var(--tablet-title-letter-gap);
+
+    --avatar-width: var(--tablet-avatar-width);
+    --avatar-height: var(--tablet-avatar-height);
+  }
+
+}
+
+
+/* ==========================================
+   22. MOBILE RESPONSIVENESS
+========================================== */
+
+@media (max-width: 600px) {
+
+  :root {
+    /* HOMEPAGE BUTTONS */
+    --button-width: var(--mobile-button-width);
+    --button-gap: var(--mobile-button-gap);
+    --button-radius: var(--mobile-button-radius);
+    --button-font-size: var(--mobile-button-font-size);
+    --button-top: var(--mobile-button-top);
+
+    /* TITLE */
+    --title-size: var(--mobile-title-size);
+    --title-padding: var(--mobile-title-padding);
+    --title-letter-gap: var(--mobile-title-letter-gap);
+    --title-bottom: var(--mobile-title-bottom);
+
+    /* AVATAR */
+    --avatar-width: var(--mobile-avatar-width);
+    --avatar-height: var(--mobile-avatar-height);
+
+    /* UNDERSCORE */
+    --underscore-width: var(--mobile-underscore-width);
+    --underscore-height: var(--mobile-underscore-height);
+    --underscore-bottom: var(--mobile-underscore-bottom);
+
+    /* ROOM */
+    --room-ui-font-size: var(--mobile-room-font-size);
+    --room-toolbar-gap: var(--mobile-room-toolbar-gap);
+    --room-button-padding: var(--mobile-room-button-padding);
+  }
+
+  .room-header {
+    left: var(--mobile-room-header-side);
+    right: var(--mobile-room-header-side);
+
+    gap: var(--mobile-room-header-gap);
+  }
+
+  .room-toolbar {
+    bottom: var(--mobile-room-toolbar-bottom);
+  }
+
+  .object-editor {
+    top: var(--mobile-room-editor-top);
+    right: var(--mobile-room-editor-right);
+    width: var(--mobile-room-editor-width);
+  }
+
+  .room-activity {
+    left: var(--mobile-room-activity-left);
+    bottom: var(--mobile-room-activity-bottom);
+  }
+
+}
+
+
+/* ==========================================
+   23. SHORT SCREENS / LANDSCAPE
+========================================== */
+
+@media (max-height: 450px) {
+
+  :root {
+    --button-top: var(--landscape-button-top);
+    --avatar-height: var(--landscape-avatar-height);
+    --title-bottom: var(--landscape-title-bottom);
+  }
+
+}
+
+/* ==========================================
+   25. ROOM SETUP PAGE
+========================================== */
+.setup-page {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: var(--setup-min-height);
+  background: var(--setup-background);
+  color: var(--setup-text);
+  overflow-y: auto;
+}
+.setup-preview {
+  position: relative;
+  min-height: var(--setup-min-height);
+  overflow: hidden;
+  background: var(--setup-preview-background);
+}
+.setup-preview canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.setup-menu {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--setup-panel-gap);
+  padding: var(--setup-padding);
+  background: var(--setup-panel-background);
+}
+.setup-header span,
+.setup-code-row small,
+.setup-player-count {
+  color: var(--setup-muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+}
+.setup-header h1 {
+  margin-top: var(--setup-panel-gap);
+  font-size: var(--setup-title-size);
+  line-height: 1;
+}
+.setup-code-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--setup-code-gap);
+}
+.setup-code-row > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: var(--setup-code-gap);
+}
+.setup-code {
+  font-size: var(--setup-code-size);
+  letter-spacing: var(--setup-code-gap);
+  word-break: break-all;
+}
+.setup-help { color: var(--setup-muted); font-family: Arial, sans-serif; line-height: 1.5; }
+.setup-setting {
+  display: flex;
+  flex-direction: column;
+  gap: var(--setup-control-gap);
+}
+.setup-setting > span {
+  display: flex;
+  justify-content: space-between;
+}
+.setup-setting input { width: 100%; accent-color: var(--setup-slider-accent); }
+.setup-actions { display: flex; gap: var(--setup-panel-gap); flex-wrap: wrap; }
+.setup-page button {
+  padding: var(--setup-button-padding);
+  border: 0;
+  border-radius: var(--setup-button-radius);
+  background: var(--setup-button-background);
+  color: var(--setup-button-text);
+  font: inherit;
+  cursor: pointer;
+}
+.setup-page button:hover { filter: brightness(0.85); }
+
+/* ==========================================
+   26. WHITE PAGE TRANSITIONS
+========================================== */
+.white-transition {
+  position: fixed;
+  inset: 0;
+  z-index: var(--transition-layer);
+  background: var(--transition-color);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition-duration) ease-in-out;
+}
+.white-transition.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ==========================================
+   27. MOBILE SETUP LAYOUT
+========================================== */
+@media (max-width: 600px) {
+  .setup-page { grid-template-columns: 1fr; grid-template-rows: var(--setup-mobile-preview-height) auto; }
+  .setup-preview { min-height: var(--setup-mobile-preview-height); }
+  .setup-menu { min-height: calc(100dvh - var(--setup-mobile-preview-height)); }
+}
+
+/* ==========================================
+   28. BLOCKY RETRO THEME (black & white)
+   Placed last so it overrides earlier values.
+========================================== */
+
+:root {
+  /* SHAPE: no rounded corners anywhere */
+  --button-radius: 0;
+  --mobile-button-radius: 0;
+  --lobby-radius: 0;
+  --room-ui-radius: 0;
+  --room-button-radius: 0;
+  --error-radius: 0;
+  --setup-button-radius: 0;
+  --setup-radius: 0;
+
+  /* BORDERS + HARD SHADOWS */
+  --retro-border-width: 3px;
+  --retro-border: #ffffff;
+  --retro-shadow: 6px 6px 0 #000000;
+  --retro-button-shadow: 4px 4px 0 #666666;
+
+  /* SLIDERS — EDIT HERE */
+  --slider-track-height: 1.5rem;
+  --slider-track-bg: #000000;
+  --slider-track-border: #ffffff;
+  --slider-thumb-width: 1.75rem;
+  --slider-thumb-height: 2.75rem;
+  --slider-thumb-bg: #ffffff;
+  --slider-thumb-border: #000000;
+  --slider-thumb-ring: #ffffff;
+}
+
+/* Hard-edged panels */
+.lobby-panel,
+.room-header,
+.room-toolbar,
+.object-editor,
+.room-activity,
+.error-message {
+  border: var(--retro-border-width) solid var(--retro-border);
+  box-shadow: var(--retro-shadow);
+  background: #000000;
+}
+
+.lobby-panel input {
+  border: var(--retro-border-width) solid var(--retro-border);
+  background: #000000;
+}
+
+/* Chunky buttons: black with white border, invert on hover, press down on click */
+.menu-button,
+.lobby-panel button,
+.room-header button,
+.room-toolbar button,
+.object-editor button {
+  background: #000000;
+  color: #ffffff;
+  border: var(--retro-border-width) solid var(--retro-border);
+  box-shadow: var(--retro-button-shadow);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  transition: none;
+}
+.menu-button:hover,
+.lobby-panel button:hover,
+.room-header button:hover,
+.room-toolbar button:hover,
+.object-editor button:hover {
+  background: #ffffff;
+  color: #000000;
+}
+.menu-button:active,
+.lobby-panel button:active,
+.room-header button:active,
+.room-toolbar button:active,
+.object-editor button:active,
+.setup-page button:active {
+  transform: translate(4px, 4px);
+  box-shadow: none;
+}
+
+/* Setup page buttons: white blocks */
+.setup-page button {
+  background: #ffffff;
+  color: #000000;
+  border: var(--retro-border-width) solid #ffffff;
+  box-shadow: var(--retro-button-shadow);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.setup-page button:hover {
+  filter: none;
+  background: #000000;
+  color: #ffffff;
+}
+.setup-menu { border-left: var(--retro-border-width) solid #ffffff; }
+.setup-code {
+  display: inline-block;
+  border: var(--retro-border-width) solid #ffffff;
+  padding: 0.25rem 0.75rem;
+}
+
+/* ------------------------------------------
+   THICK BLOCK SLIDERS
+------------------------------------------ */
+.object-editor input[type="range"],
+.setup-setting input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: calc(var(--slider-thumb-height) + 0.5rem);
+  background: transparent;
+  cursor: pointer;
+  margin: 0;
+}
+
+/* Track — Chrome / Safari / Edge */
+.object-editor input[type="range"]::-webkit-slider-runnable-track,
+.setup-setting input[type="range"]::-webkit-slider-runnable-track {
+  height: var(--slider-track-height);
+  background: var(--slider-track-bg);
+  border: var(--retro-border-width) solid var(--slider-track-border);
+  border-radius: 0;
+}
+/* Thumb — Chrome / Safari / Edge */
+.object-editor input[type="range"]::-webkit-slider-thumb,
+.setup-setting input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--slider-thumb-width);
+  height: var(--slider-thumb-height);
+  margin-top: calc((var(--slider-track-height) - var(--slider-thumb-height)) / 2);
+  background: var(--slider-thumb-bg);
+  border: var(--retro-border-width) solid var(--slider-thumb-border);
+  box-shadow: 0 0 0 var(--retro-border-width) var(--slider-thumb-ring);
+  border-radius: 0;
+}
+
+/* Track — Firefox */
+.object-editor input[type="range"]::-moz-range-track,
+.setup-setting input[type="range"]::-moz-range-track {
+  height: var(--slider-track-height);
+  background: var(--slider-track-bg);
+  border: var(--retro-border-width) solid var(--slider-track-border);
+  border-radius: 0;
+  box-sizing: content-box;
+}
+/* Thumb — Firefox */
+.object-editor input[type="range"]::-moz-range-thumb,
+.setup-setting input[type="range"]::-moz-range-thumb {
+  width: var(--slider-thumb-width);
+  height: var(--slider-thumb-height);
+  background: var(--slider-thumb-bg);
+  border: var(--retro-border-width) solid var(--slider-thumb-border);
+  box-shadow: 0 0 0 var(--retro-border-width) var(--slider-thumb-ring);
+  border-radius: 0;
+  box-sizing: border-box;
+}
+
+/* Keyboard focus: inverted thumb */
+.object-editor input[type="range"]:focus-visible::-webkit-slider-thumb,
+.setup-setting input[type="range"]:focus-visible::-webkit-slider-thumb {
+  background: #000000;
+  border-color: #ffffff;
+}
+.object-editor input[type="range"]:focus-visible::-moz-range-thumb,
+.setup-setting input[type="range"]:focus-visible::-moz-range-thumb {
+  background: #000000;
+  border-color: #ffffff;
+}
+/* ==========================================
+   29. SETUP TABS, SPACE SETTINGS, PLACEMENT UI
+   (blocky retro, black & white)
+========================================== */
+
+/* ---------- Tabs under the title ---------- */
+.setup-tabs {
+  display: flex;
+}
+.setup-page .setup-tab {
+  flex: 1 1 0;
+  padding: 0.9rem 0.5rem;
+  background: #000000;
+  color: #ffffff;
+  border: var(--retro-border-width) solid #ffffff;
+  box-shadow: none;
+  letter-spacing: 0.08em;
+}
+.setup-page .setup-tab + .setup-tab {
+  margin-left: calc(-1 * var(--retro-border-width));
+}
+.setup-page .setup-tab:hover {
+  background: #333333;
+  color: #ffffff;
+}
+.setup-page .setup-tab.is-active,
+.setup-page .setup-tab.is-active:hover {
+  background: #ffffff;
+  color: #000000;
+}
+.setup-page .setup-tab:active {
+  transform: none;
+}
+
+/* ---------- Panels ---------- */
+.setup-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--setup-panel-gap);
+}
+.setup-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.5rem;
+}
+.setup-note {
+  color: var(--setup-muted);
+  font-family: Arial, sans-serif;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  border-left: var(--retro-border-width) solid #ffffff;
+  padding-left: 0.75rem;
+}
+
+/* ---------- Color pickers ---------- */
+.setup-color {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+}
+.setup-color input[type="color"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 3rem;
+  padding: 0;
+  background: #000000;
+  border: var(--retro-border-width) solid #ffffff;
+  border-radius: 0;
+  cursor: pointer;
+}
+.setup-color input[type="color"]::-webkit-color-swatch-wrapper { padding: 4px; }
+.setup-color input[type="color"]::-webkit-color-swatch { border: none; border-radius: 0; }
+.setup-color input[type="color"]::-moz-color-swatch { border: none; border-radius: 0; }
+
+/* ---------- Block checkboxes ---------- */
+.setup-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.setup-toggle input {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  background: #000000;
+  border: var(--retro-border-width) solid #ffffff;
+  border-radius: 0;
+  cursor: pointer;
+}
+.setup-toggle input:checked {
+  background: #ffffff;
+  box-shadow: inset 0 0 0 3px #000000;
+}
+
+/* ---------- Disabled (non-creator) controls ---------- */
+.setup-toggle:has(input:disabled),
+.setup-color:has(input:disabled),
+.setup-setting:has(input:disabled) {
+  opacity: 0.45;
+}
+.setup-toggle input:disabled,
+.setup-color input:disabled,
+.setup-setting input:disabled {
+  cursor: not-allowed;
+}
+
+/* ---------- Keyboard focus ---------- */
+.setup-toggle input:focus-visible,
+.setup-color input:focus-visible,
+.setup-page .setup-tab:focus-visible {
+  outline: var(--retro-border-width) dashed #ffffff;
+  outline-offset: 3px;
+}
+
+/* ---------- Room: placement + permissions ---------- */
+.room-toolbar button.is-active {
+  background: #ffffff;
+  color: #000000;
+}
+.room-toolbar button:disabled,
+.object-editor button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.room-toolbar button:disabled:hover,
+.object-editor button:disabled:hover {
+  background: #000000;
+  color: #ffffff;
+}
+.room-toolbar button:disabled:active,
+.object-editor button:disabled:active {
+  transform: none;
+  box-shadow: var(--retro-button-shadow);
+}
+.object-editor label {
+  letter-spacing: 0.06em;
+}
+
+@media (max-width: 600px) {
+  .setup-field-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================
+   30. OBJECT POPOVER (rotate / scale panel that follows the hovered object)
+========================================== */
+.object-popover {
+  top: 0;
+  left: 0;
+  right: auto;
+  width: var(--room-editor-width);
+  visibility: hidden; /* the tracker reveals it once it knows where to put it */
+  will-change: transform;
+}
+.object-popover h3 {
+  letter-spacing: 0.08em;
+}
+
+
+/* ==========================================
+   31. OBJECT CATALOGUE + MOVEMENT KEYS
+========================================== */
+
+:root {
+  --catalogue-slot: 3.1rem;           /* size of one square slot */
+  --catalogue-gap: 0.3rem;
+  --catalogue-padding: 0.6rem;
+  --catalogue-lift: 1rem;             /* space between the ADD OBJECT button and the grid */
+  --key-size: 2.4rem;
+  --key-gap: 0.35rem;
+}
+
+.room-toolbar { overflow: visible; }
+
+.catalogue {
+  position: absolute;
+  bottom: calc(100% + var(--catalogue-lift));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 1.5rem);
+  overflow-x: auto;
+  padding: var(--catalogue-padding);
+  background: #000000;
+  border: var(--retro-border-width) solid var(--retro-border);
+  box-shadow: var(--retro-shadow);
+}
+.catalogue-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--catalogue-columns), var(--catalogue-slot));
+  grid-auto-rows: var(--catalogue-slot);
+  gap: var(--catalogue-gap);
+}
+.room-toolbar .catalogue-slot {
+  width: var(--catalogue-slot);
+  height: var(--catalogue-slot);
+  padding: 0.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: none;
+  border-width: 2px;
+}
+.room-toolbar .catalogue-slot:hover:not(.is-empty) { background: #4a4a4a; color: #ffffff; }
+.room-toolbar .catalogue-slot.is-active { background: #ffffff; }
+.catalogue-slot.is-empty {
+  border: 2px dashed #555555;
+  background: transparent;
+  box-sizing: border-box;
+}
+.catalogue-icon { width: 100%; height: 100%; display: block; pointer-events: none; }
+
+.move-keys { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+.move-keys small { font-size: 0.65rem; letter-spacing: 0.08em; opacity: 0.7; }
+.move-keys-grid {
+  display: grid;
+  grid-template-columns: repeat(3, var(--key-size));
+  grid-template-rows: repeat(2, var(--key-size));
+  gap: var(--key-gap);
+}
+.move-keys kbd {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: inherit;
+  font-weight: bold;
+  color: #000000;
+  background: #ffffff;
+  box-shadow: 3px 3px 0 #777777;
+}
+.move-keys .key-w { grid-column: 2; grid-row: 1; }
+.move-keys .key-a { grid-column: 1; grid-row: 2; }
+.move-keys .key-s { grid-column: 2; grid-row: 2; }
+.move-keys .key-d { grid-column: 3; grid-row: 2; }
+
+@media (max-width: 700px) {
+  :root { --catalogue-slot: 2.4rem; }
+}
+
+/* the open catalogue sits above the movement keys on narrow screens */
+.room-toolbar { z-index: calc(var(--room-ui-layer) + 2); }
+
+
+/* movement keys: each key is its own chunky block, like the ADD OBJECT button */
+.room-activity.has-keys {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+.move-keys kbd {
+  color: #ffffff;
+  background: #000000;
+  border: var(--retro-border-width) solid var(--retro-border);
+  box-shadow: var(--retro-button-shadow);
+  box-sizing: border-box;
+}
+
+
+/* ==========================================
+   32. CATALOGUE: COLOUR CHIPS, UPLOAD SLOT, MODEL NAMES
+========================================== */
+
+:root {
+  --chip-size: 1.05rem;
+}
+
+.catalogue-cell { position: relative; width: var(--catalogue-slot); height: var(--catalogue-slot); }
+.catalogue-cell .catalogue-slot { width: 100%; height: 100%; }
+
+/* colour picker: appears in the corner of a slot while it is hovered or focused */
+.catalogue-chip {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: var(--chip-size);
+  height: var(--chip-size);
+  padding: 0;
+  border: 2px solid #ffffff;
+  background: #000000;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.catalogue-cell:hover .catalogue-chip,
+.catalogue-cell:focus-within .catalogue-chip { opacity: 1; pointer-events: auto; }
+.catalogue-chip::-webkit-color-swatch-wrapper { padding: 0; }
+.catalogue-chip::-webkit-color-swatch { border: none; }
+.catalogue-chip::-moz-color-swatch { border: none; }
+
+.room-toolbar .catalogue-remove {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 1rem;
+  height: 1rem;
+  padding: 0;
+  line-height: 0.8;
+  font-size: 0.9rem;
+  border-width: 2px;
+  box-shadow: none;
+  display: none;
+  z-index: 2;
+}
+.catalogue-cell:hover .catalogue-remove { display: block; }
+
+.catalogue-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1px;
+  font-size: 0.5rem;
+  line-height: 1;
+  text-align: center;
+  letter-spacing: 0;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.room-toolbar .catalogue-slot.is-upload { border-style: dashed; }
+
+.catalogue-help {
+  margin: 0.6rem 0 0;
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  color: #bbbbbb;
+}
+
+.popover-color {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.popover-color input[type="color"] {
+  width: 2.2rem;
+  height: 1.4rem;
+  padding: 0;
+  border: 2px solid #ffffff;
+  background: #000000;
+  cursor: pointer;
+}
+
+
+/* ==========================================
+   33. CHARACTER CUSTOMISATION PAGE + WHITE CIRCLE
+========================================== */
+
+:root {
+  --customise-background: #ffffff;
+  --customise-ink: #000000;
+  --customise-title-size: clamp(1.8rem, 8vw, 4.4rem); /* 4x the old size on a normal screen */
+  --customise-header-padding: 1.25rem 1.5rem;
+  --customise-panel-width: 15rem;
+  --circle-layer: 60;
+  --part-block-size: 3rem;
+  --part-block-gap: 0.6rem;
+}
+
+.circle-reveal {
+  position: fixed;
+  border-radius: 50%;
+  background: #ffffff;
+  z-index: var(--circle-layer);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.customise-page {
+  position: fixed;
+  inset: 0;
+  background: var(--customise-background);
+  color: var(--customise-ink);
+  font-family: Arial, sans-serif;
+  overflow: hidden;
+}
+.customise-canvas { position: absolute !important; inset: 0; cursor: grab; }
+.customise-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--customise-header-padding);
+  pointer-events: none;
+}
+.customise-header h1 {
+  margin: 0;
+  font-size: var(--customise-title-size);
+  letter-spacing: 0.2em;
+  font-weight: bold;
+  line-height: 1;
+}
+.customise-header button,
+.part-panel button {
+  pointer-events: auto;
+  background: #000000;
+  color: #ffffff;
+  border: var(--retro-border-width) solid #000000;
+  box-shadow: 4px 4px 0 #777777;
+  padding: 0.65rem 1.2rem;
+  font-family: inherit;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.customise-header button:hover,
+.part-panel button:hover { background: #ffffff; color: #000000; }
+.customise-header button:active,
+.part-panel button:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #777777; }
+
+.part-panel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+/* three separate blocks: ‹  colour  › */
+.part-controls { display: flex; gap: var(--part-block-gap); }
+.part-panel button,
+.part-controls input[type="color"] {
+  width: var(--part-block-size);
+  height: var(--part-block-size);
+  box-sizing: border-box;
+  padding: 0;
+  border: var(--retro-border-width) solid #000000;
+  box-shadow: 4px 4px 0 #777777;
+  cursor: pointer;
+}
+.part-panel button {
+  background: #000000;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 1.7rem;
+  line-height: 1;
+}
+.part-panel button:hover { background: #ffffff; color: #000000; }
+.part-panel button:active,
+.part-controls input[type="color"]:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #777777; }
+/* the colour block is filled with the part's colour */
+.part-controls input[type="color"] { background: transparent; }
+.part-controls input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.part-controls input[type="color"]::-webkit-color-swatch { border: none; }
+.part-controls input[type="color"]::-moz-color-swatch { border: none; }
+.part-caption { font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase; opacity: 0.6; white-space: nowrap; }
+
+/* everything on the page fades in once the white circle has covered the screen */
+.customise-page > *:not(.part-panel) { animation: customise-fade 0.6s ease-out both; }
+@keyframes customise-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.customise-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1.25rem;
+  margin: 0;
+  text-align: center;
+  font-size: 0.7rem;
+  letter-spacing: 0.15em;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+
+/* ==========================================
+   34. OLD-SCHOOL WOBBLE
+   Every interface element jitters by a pixel, in a few jumpy steps (no smooth movement),
+   like a low frame-rate screen. It uses the separate `translate` / `rotate` properties,
+   so it never fights with the `transform` other rules use to position things.
+========================================== */
+
+:root {
+  --wobble-distance: 1px;      /* how far elements jump */
+  --wobble-tilt: 0.25deg;      /* how far they twitch */
+  --wobble-speed: 1.2s;        /* one full cycle (4 jumps), elements differ slightly */
+}
+
+@keyframes ui-wobble-a {
+  0%   { translate: 0 0; rotate: 0deg; }
+  25%  { translate: var(--wobble-distance) 0; rotate: var(--wobble-tilt); }
+  50%  { translate: 0 var(--wobble-distance); rotate: calc(var(--wobble-tilt) * -1); }
+  75%  { translate: calc(var(--wobble-distance) * -1) 0; rotate: 0deg; }
+}
+@keyframes ui-wobble-b {
+  0%   { translate: 0 var(--wobble-distance); rotate: calc(var(--wobble-tilt) * -1); }
+  25%  { translate: calc(var(--wobble-distance) * -1) 0; rotate: 0deg; }
+  50%  { translate: 0 0; rotate: var(--wobble-tilt); }
+  75%  { translate: var(--wobble-distance) calc(var(--wobble-distance) * -1); rotate: 0deg; }
+}
+
+:is(
+  .menu-button, .title-left span, .title-right span, .underscore, .connection-status, .error-message,
+  .lobby-panel, .lobby-panel button, .lobby-panel input,
+  .room-header, .room-header button, .room-toolbar > button, .catalogue, .catalogue-slot, .catalogue-chip,
+  .object-editor, .room-activity, .move-keys kbd,
+  .setup-header, .setup-tab, .setup-setting, .setup-color, .setup-toggle, .setup-code-row,
+  .setup-actions button, .setup-note, .setup-player-count, .setup-help,
+  .customise-header button, .customise-header h1, .part-controls > *, .part-caption, .customise-hint,
+  .name-tag, .username-help
+) {
+  animation: ui-wobble-a var(--wobble-speed) steps(1, end) infinite;
+}
+/* neighbours move out of step with each other */
+:is(
+  .menu-button, .title-left span, .title-right span, .setup-tab, .setup-setting, .setup-color, .setup-toggle,
+  .catalogue-slot, .catalogue-cell, .move-keys kbd, .part-controls > *, .room-header button, .setup-actions button
+):nth-child(2n) {
+  animation-name: ui-wobble-b;
+  animation-duration: calc(var(--wobble-speed) * 1.17);
+}
+:is(
+  .menu-button, .title-left span, .title-right span, .setup-tab, .setup-setting, .setup-color, .setup-toggle,
+  .catalogue-slot, .move-keys kbd, .part-controls > *, .setup-actions button
+):nth-child(3n) {
+  animation-delay: -0.23s;
+  animation-duration: calc(var(--wobble-speed) * 0.85);
+}
+.catalogue-cell:nth-child(3n+1) .catalogue-slot { animation-delay: -0.37s; }
+.catalogue-cell:nth-child(5n+2) .catalogue-slot { animation-name: ui-wobble-b; }
+
+/* the customise header fades in with its own animation, so only its children wobble */
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; }
+}
+
+
+/* ==========================================
+   35. USERNAME PAGE + NAME TAGS
+========================================== */
+
+:root {
+  --name-tag-padding: 0.4rem 0.75rem;
+  --name-tag-size: 0.75rem;
+}
+
+.username-page {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1rem;
+  background: #000000;
+}
+.username-help { font-size: 0.65rem; letter-spacing: 0.15em; opacity: 0.6; }
+
+/* floats above a player's head: a black block like the arrow buttons */
+.name-tag {
+  display: block;
+  padding: var(--name-tag-padding);
+  background: #000000;
+  color: #ffffff;
+  border: var(--retro-border-width) solid #000000;
+  box-shadow: 3px 3px 0 #777777;
+  font-family: Arial, sans-serif;
+  font-size: var(--name-tag-size);
+  font-weight: bold;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* layer holding the username tags (positioned each frame by NameTagTracker) */
+.name-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 4; }
+.name-layer .name-tag { position: absolute; top: 0; left: 0; visibility: hidden; }
+
+
+/* ==========================================
+   36. SHIFT = TELEPORT KEY
+========================================== */
+
+.move-keys .shift-row { display: flex; align-items: center; gap: 0.7rem; }
+.move-keys kbd.key-shift {
+  height: var(--key-size);
+  padding: 0 1rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+}
+.move-keys kbd.key-shift.is-down { background: #ffffff; color: #000000; }
+.move-keys .shift-row small {
+  font-size: 0.65rem;
+  letter-spacing: 0.15em;
+  color: #000000;
+  text-shadow: 0 0 3px #ffffff, 0 0 3px #ffffff;
+}
+
+/* ==========================================
+   37. TELEPORT COOLDOWN + FLASH
+========================================== */
+
+.move-keys kbd.key-shift { position: relative; overflow: hidden; }
+.move-keys kbd.key-shift .cd-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.78);
+  color: #000000;
+}
+/* the light fill shrinks as the cooldown runs out */
+.move-keys kbd.key-shift .cd-overlay::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--cd) * 100%);
+  background: #c8c8c8;
+}
+.move-keys kbd.key-shift .cd-overlay b { position: relative; font-size: 0.8rem; letter-spacing: 0.05em; }
+
+/* screen flash for the flying teleport */
+.teleport-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #ffffff;
+  pointer-events: none;
+  animation: teleport-flash 0.8s ease-out forwards;
+}
+@keyframes teleport-flash { from { opacity: 1; } to { opacity: 0; } }
+
+/* move effect picker (setup page) */
+.effect-buttons { display: flex; gap: 0.6rem; margin-top: 0.4rem; }
+.effect-button {
+  flex: 1;
+  padding: 0.6rem 0.4rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+  background: #000000;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  box-shadow: 3px 3px 0 #777777;
+  cursor: pointer;
+}
+.effect-button.is-active { background: #ffffff; color: #000000; }
+
+/* teleport style picker (customise page) */
+.customise-style {
+  position: absolute;
+  left: 1.5rem;
+  bottom: 3rem;
+  width: min(18rem, calc(100% - 3rem));
+  font-size: 0.7rem;
+  letter-spacing: 0.15em;
+}
+.customise-style .effect-buttons { margin-top: 0.5rem; }
+/* on the white customise page the active style is outlined instead of white-on-white */
+.customise-style .effect-button { border-color: #000000; box-shadow: 3px 3px 0 #777777; }
+.customise-style .effect-button.is-active { background: #ffffff; color: #000000; border-color: #000000; box-shadow: inset 0 0 0 2px #000000, 3px 3px 0 #777777; }
+
+/* ==========================================
+   38. VOICE CHAT
+========================================== */
+
+/* the object toolbar moves up to make room for the voice controls underneath it */
+.room-toolbar { bottom: 5.2rem; }
+.voice-panel {
+  position: fixed;
+  left: 50%;
+  bottom: 1.2rem;
+  transform: translateX(-50%);
+  z-index: calc(var(--room-ui-layer, 10) + 2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+}
+.voice-buttons { display: flex; gap: 0.6rem; }
+.voice-buttons button {
+  padding: 0.55rem 0.9rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.15em;
+  background: #000000;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  box-shadow: 3px 3px 0 #777777;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.voice-buttons button.is-active { background: #ffffff; color: #000000; border-color: #000000; box-shadow: inset 0 0 0 2px #000000, 3px 3px 0 #777777; }
+.voice-buttons button:disabled { opacity: 0.45; cursor: not-allowed; }
+.voice-note {
+  font-size: 0.6rem;
+  letter-spacing: 0.15em;
+  color: #000000;
+  text-shadow: 0 0 3px #ffffff, 0 0 3px #ffffff;
+}
+
+/* mic status on the name tag; the whole tag lights up white while that player is talking */
+.name-tag .tag-voice {
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.35rem;
+  font-style: normal;
+  font-size: 0.6rem;
+  background: #ffffff;
+  color: #000000;
+}
+.name-tag .tag-voice.is-muted { background: #777777; color: #ffffff; text-decoration: line-through; }
+.name-tag.is-speaking { background: #ffffff; color: #000000; border-color: #000000; box-shadow: 3px 3px 0 #000000; }
+.name-tag.is-speaking .tag-voice { background: #000000; color: #ffffff; }
+
+@media (max-width: 640px) {
+  .voice-buttons button { padding: 0.45rem 0.6rem; font-size: 0.6rem; }
+  .room-toolbar { bottom: 4.4rem; }
+}
+
+/* ==========================================
+   39. HOME PAGE INFO BOX
+========================================== */
+
+.home-info {
+  position: absolute;
+  top: 1.5rem;
+  left: 1.5rem;
+  z-index: var(--button-layer, 10);
+  max-width: 17rem;
+  padding: 0.9rem 1rem;
+  background: #000000;
+  color: #ffffff;
+  border: var(--retro-border-width) solid var(--retro-border);
+  box-shadow: var(--retro-button-shadow);
+  font-size: 0.7rem;
+  line-height: 1.6;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.home-info p { margin: 0 0 0.6rem; }
+.home-info strong { display: block; letter-spacing: 0.12em; }
+@media (max-width: 640px) {
+  /* small screens: only the hint, so it stays clear of the buttons */
+  .home-info { top: 0.4rem; left: 0.4rem; max-width: 10rem; font-size: 0.5rem; padding: 0.4rem 0.55rem; }
+  .home-info p { display: none; }
+}

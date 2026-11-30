@@ -34,6 +34,8 @@ class VoiceChat {
     this.buffer = null;
     this.peers = new Map();
     this.cache = new Map();
+    this.userGain = new Map();
+    this.userMuted = new Set();
   }
 
   configure({ sendSignal, myId }) {
@@ -67,6 +69,8 @@ class VoiceChat {
     this.on = false;
     this.muted = false;
     this.cache.clear();
+    this.userGain.clear();
+    this.userMuted.clear();
   }
 
   setMuted(muted) {
@@ -86,7 +90,7 @@ class VoiceChat {
 
   openPeer(id, offer) {
     const connection = new RTCPeerConnection({ iceServers: VOICE.iceServers });
-    const peer = { connection, gain: null, analyser: null, audio: null, volume: 0, queued: [], buffer: null };
+    const peer = { connection, gain: null, analyser: null, audio: null, volume: 0, base: 0, queued: [], buffer: null };
     this.peers.set(id, peer);
     this.stream.getTracks().forEach(track => connection.addTrack(track, this.stream));
     for (const sender of connection.getSenders()) {
@@ -159,11 +163,32 @@ class VoiceChat {
     }
   }
 
+  applyVolume(id) {
+    const peer = this.peers.get(id);
+    if (!peer) return;
+    peer.volume = this.userMuted.has(id) ? 0 : peer.base * (this.userGain.get(id) ?? 1);
+    if (peer.gain) peer.gain.gain.setTargetAtTime(peer.volume, this.context.currentTime, 0.05);
+  }
+
   setVolume(id, volume) {
     const peer = this.peers.get(id);
     if (!peer) return;
-    peer.volume = volume;
-    if (peer.gain) peer.gain.gain.setTargetAtTime(volume, this.context.currentTime, 0.05);
+    peer.base = volume;
+    this.applyVolume(id);
+  }
+
+  setPeerGain(id, gain) {
+    this.userGain.set(id, gain);
+    this.applyVolume(id);
+  }
+
+  setPeerMuted(id, muted) {
+    if (muted) this.userMuted.add(id); else this.userMuted.delete(id);
+    this.applyVolume(id);
+  }
+
+  peerState(id) {
+    return { gain: this.userGain.get(id) ?? 1, muted: this.userMuted.has(id) };
   }
 
   level(id) {

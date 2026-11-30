@@ -70,7 +70,9 @@ export const HOP = {
     seconds: 0.45,
   },
   fade: {
-    invisibleAfter: 3,
+    bounce: 0.8,
+    minOpacity: 0.5,
+    invisibleAfter: 0.4,
     reappearSeconds: 1,
     moveLinger: 0.15,
     teleportOut: 0.2,
@@ -167,7 +169,7 @@ export const LABELS = {
 export const MODELS = {
   accept: '.glb,model/gltf-binary',
   maxBytes: 3 * 1024 * 1024,
-  maxPerRoom: 6,
+  maxPerRoom: 12,
   database: 'sp_ce_models',
   fitSize: 1,
   nameLength: 40,
@@ -178,6 +180,8 @@ export const RENDER = {
   startDpr: 1.25,
   minDpr: 0.75,
   maxDpr: 1.5,
+  pixelate: true,
+  pixelSize: 3,
 };
 
 // VOICE
@@ -191,4 +195,27 @@ export const VOICE = {
   maxBitrate: 24000,
   headSpeed: 20,
   iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
+};
+
+// AFTERIMAGE
+export const TRAIL = {
+  ghosts: [
+    { tiles: 1, opacity: 0.3 },
+    { tiles: 2, opacity: 0.15 },
+    { tiles: 3, opacity: 0.075 },
+  ],
+  sample: 0.1,
+  jump: 2.5,
+  rise: 8,
+  fall: 2.5,
+};
+
+// PEER VOLUME
+export const PEER_VOLUME = { min: 0, max: 2, step: 0.05 };
+
+// CHAT
+export const CHAT = {
+  maxChars: 200,
+  visibleMs: 5000,
+  logLimit: 200,
 };

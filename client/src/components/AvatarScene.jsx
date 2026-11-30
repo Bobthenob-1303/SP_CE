@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
 import Character from "./Avatar";
 import CameraControls, { CAMERA } from "./Camera";
+import { RENDER as PIXEL } from "./scene/config";
 
 // VARIABLES
 
@@ -58,8 +59,8 @@ function AvatarScene({ scale = 1, appearance, onSelect }) {
   return (
     <div className="avatar-container">
       <Canvas
-        dpr={RENDER.pixelRatio}
-        gl={{ antialias: RENDER.antialias }}
+        dpr={PIXEL.pixelate ? 1 / PIXEL.pixelSize : RENDER.pixelRatio}
+        gl={{ antialias: PIXEL.pixelate ? false : RENDER.antialias }}
         camera={{
           position: CAMERA.position,
           fov: CAMERA.fov,

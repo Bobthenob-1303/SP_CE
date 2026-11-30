@@ -5,7 +5,7 @@ const http = require('node:http');
 // VARIABLES
 const SERVER = {
   port: Number(process.env.PORT) || 3000,
-  version: 5,
+  version: 6,
   maxPlayers: 4,
   codeLength: 6,
   alphabet: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
@@ -13,6 +13,8 @@ const SERVER = {
   maxMessageBytes: 8192,
   maxUploadBytes: 4_500_000,
   roomIdleMinutes: 5,
+  chatMaxChars: 200,
+  chatMinGapMs: 300,
   idleCheckSeconds: 30,
 };
 const PLAYER = {
@@ -49,7 +51,7 @@ const OBJECT = {
   stackEpsilon: 0.02,
 };
 const MODEL = {
-  maxPerRoom: 6,
+  maxPerRoom: 12,
   maxBase64Chars: 4_200_000,
   maxNameLength: 40,
   magicBase64: 'Z2xURg',
@@ -288,6 +290,17 @@ function teleportPlayer(socket, data) {
   socket.lastMoveAt = now;
   socket.position = [...data.position];
   broadcast(room, 'PLAYER_MOVED', { playerId: socket.playerId, position: socket.position });
+}
+
+function chatMessage(socket, data) {
+  const room = getRoom(socket);
+  if (!room || !socket.entered || typeof data.text !== 'string') return;
+  const text = data.text.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, SERVER.chatMaxChars);
+  if (!text) return;
+  const now = Date.now();
+  if (now - (socket.lastChatAt || 0) < SERVER.chatMinGapMs) return;
+  socket.lastChatAt = now;
+  broadcast(room, 'CHAT', { id: crypto.randomUUID(), from: socket.playerId, name: socket.settings.name, text });
 }
 
 function setVoice(socket, data) {
@@ -601,6 +614,7 @@ function handleMessage(socket, data) {
     case 'ENTER_ROOM': return enterRoom(socket);
     case 'PLAYER_MOVE': return movePlayer(socket, data);
     case 'PLAYER_TELEPORT': return teleportPlayer(socket, data);
+    case 'CHAT': return chatMessage(socket, data);
     case 'SET_VOICE': return setVoice(socket, data);
     case 'VOICE_SIGNAL': return relayVoiceSignal(socket, data);
     case 'UPLOAD_MODEL': return uploadModel(socket, data);

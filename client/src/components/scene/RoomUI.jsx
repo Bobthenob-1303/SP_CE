@@ -98,14 +98,14 @@ export function ObjectToolbar({ placing, disabled, items, colors, onColor, onPic
   function renderSlot(index) {
     if (index < items.length) {
       const item = items[index];
-      const custom = item.shape === 'model';
-      const key = custom ? `model:${item.id}` : item.shape;
+      const custom = item.shape === 'model' && !item.preset;
+      const key = item.shape === 'model' ? `model:${item.id}` : item.shape;
       return <div key={key} className="catalogue-cell">
         <button type="button" title={item.label} className={`catalogue-slot${placing === key ? ' is-active' : ''}`}
           onClick={() => { onPick(key); setOpen(false); }}>
-          <ObjectIcon shape={item.shape} color={colors[item.shape]} />
+          {item.preset ? <span className="catalogue-label">{item.label}</span> : <ObjectIcon shape={item.shape} color={colors[item.shape]} />}
         </button>
-        {!custom && <input type="color" className="catalogue-chip" title={`${item.label} COLOUR`}
+        {!custom && !item.preset && <input type="color" className="catalogue-chip" title={`${item.label} COLOUR`}
           value={colors[item.shape]} onChange={event => onColor(item.shape, event.target.value)} />}
         {custom && <button type="button" className="catalogue-remove" title="REMOVE FROM LIBRARY"
           onClick={() => onRemove(item.id)}>×</button>}
@@ -130,7 +130,7 @@ export function ObjectToolbar({ placing, disabled, items, colors, onColor, onPic
       <p className="catalogue-help">{message || LABELS.catalogueHelp}</p>
       <input ref={fileInput} type="file" accept={MODELS.accept} hidden onChange={onFile} />
     </div>}
-    <button type="button" disabled={disabled} aria-expanded={open}
+    <button type="button" data-aberrate disabled={disabled} aria-expanded={open}
       className={open || placing ? 'is-active' : ''}
       onClick={() => setOpen(value => !value)}>{LABELS.addObject}</button>
   </div>;
@@ -139,11 +139,11 @@ export function ObjectToolbar({ placing, disabled, items, colors, onColor, onPic
 export function VoicePanel({ voice, allowed, onToggleVoice, onToggleMute }) {
   return <div className="voice-panel">
     <div className="voice-buttons">
-      <button type="button" disabled={!allowed} className={voice.on ? 'is-active' : ''} onClick={onToggleVoice}
+      <button type="button" data-aberrate disabled={!allowed} className={voice.on ? 'is-active' : ''} onClick={onToggleVoice}
         title={allowed ? '' : 'The room creator has turned voice chat off'}>
         {voice.on ? 'VOICE CHAT: ON' : 'ENABLE VOICE CHAT'}
       </button>
-      <button type="button" disabled={!allowed || !voice.on} className={voice.muted ? 'is-active' : ''} onClick={onToggleMute}>
+      <button type="button" data-aberrate disabled={!allowed || !voice.on} className={voice.muted ? 'is-active' : ''} onClick={onToggleMute}>
         {voice.muted ? 'UNMUTE' : 'MUTE'}
       </button>
     </div>

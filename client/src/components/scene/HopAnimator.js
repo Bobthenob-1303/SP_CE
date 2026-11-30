@@ -32,11 +32,15 @@ export class HopAnimator {
       toZ,
       seconds: clamp(1 / speed, HOP.hopSeconds.min, HOP.hopSeconds.max),
       progress: 0,
-      crouchLeft: this.effect === 'squash' && this.sinceLanding > HOP.chainWindow ? HOP.crouchSeconds : 0,
-      height: this.effect === 'squash' ? HOP.hopHeight : 0,
+      crouchLeft: this.bouncy() && this.sinceLanding > HOP.chainWindow ? HOP.crouchSeconds : 0,
+      height: this.bouncy() ? HOP.hopHeight * this.strength() : 0,
       kind: this.effect,
     };
   }
+
+  bouncy() { return this.effect === 'squash' || this.effect === 'fade'; }
+
+  strength() { return this.effect === 'fade' ? HOP.fade.bounce : 1; }
 
   warpTo(x, z) {
     if (this.effect === 'fade') {
@@ -110,10 +114,11 @@ export class HopAnimator {
   land(hop) {
     this.x = hop.toX;
     this.z = hop.toZ;
-    if (hop.kind === 'squash') this.lift = 0;
+    const bouncy = hop.kind === 'squash' || hop.kind === 'fade';
+    if (bouncy) this.lift = 0;
     this.hop = null;
-    if (hop.kind === 'squash') {
-      this.squash = HOP.squash.land;
+    if (bouncy) {
+      this.squash = HOP.squash.land * (hop.kind === 'fade' ? HOP.fade.bounce : 1);
       this.velocity = 0;
     }
     this.sinceLanding = 0;
@@ -127,18 +132,18 @@ export class HopAnimator {
         const used = Math.min(left, HOP.fade.teleportOut - warp.t);
         warp.t += used;
         left -= used;
-        this.opacity = 1 - warp.t / HOP.fade.teleportOut;
+        this.opacity = 1 - (1 - HOP.fade.minOpacity) * warp.t / HOP.fade.teleportOut;
         if (warp.t < HOP.fade.teleportOut - 1e-9) return 0;
         this.x = warp.toX;
         this.z = warp.toZ;
-        this.opacity = 0;
+        this.opacity = HOP.fade.minOpacity;
         warp.stage = 'in';
         warp.t = 0;
       }
       const used = Math.min(left, HOP.fade.teleportIn - warp.t);
       warp.t += used;
       left -= used;
-      this.opacity = warp.t / HOP.fade.teleportIn;
+      this.opacity = HOP.fade.minOpacity + (1 - HOP.fade.minOpacity) * warp.t / HOP.fade.teleportIn;
       if (warp.t < HOP.fade.teleportIn - 1e-9) return 0;
       this.opacity = 1;
       this.fade = 0;
@@ -173,15 +178,15 @@ export class HopAnimator {
     let target = 0;
     if (this.warp) {
       if (this.warp.kind === 'fly') target = this.warp.stage === 'fall' ? HOP.squash.air * 4 : HOP.fly.impactSquash;
-    } else if (hop && hop.kind === 'squash') {
-      target = hop.crouchLeft > 0 ? HOP.squash.crouch : HOP.squash.air;
+    } else if (hop && (hop.kind === 'squash' || hop.kind === 'fade')) {
+      target = (hop.crouchLeft > 0 ? HOP.squash.crouch : HOP.squash.air) * (hop.kind === 'fade' ? HOP.fade.bounce : 1);
     }
 
     if (!this.warp) {
       if (this.effect === 'fade') {
         const moving = hop !== null || this.flying || this.sinceLanding < HOP.fade.moveLinger;
         this.fade = clamp(this.fade + (moving ? seconds / HOP.fade.invisibleAfter : -seconds / HOP.fade.reappearSeconds), 0, 1);
-        this.opacity = 1 - this.fade;
+        this.opacity = 1 - this.fade * (1 - HOP.fade.minOpacity);
       } else {
         this.fade = 0;
         this.opacity = 1;
@@ -194,7 +199,7 @@ export class HopAnimator {
       const ease = 1 - Math.exp(-HOP.fly.rise * seconds);
       this.flyLevel += ((hovering ? HOP.fly.height : 0) - this.flyLevel) * ease;
       this.tilt += ((hovering && (hop !== null || this.flying) ? HOP.fly.lean : 0) - this.tilt) * ease;
-      if (this.effect === 'fly' || this.flyLevel > 1e-3) this.lift = this.flyLevel + (hop?.kind === 'squash' ? this.lift : 0);
+      if (this.effect === 'fly' || this.flyLevel > 1e-3) this.lift = this.flyLevel + (hop && hop.kind !== 'fly' ? this.lift : 0);
       else this.flyLevel = 0;
     } else this.tilt = 0;
 

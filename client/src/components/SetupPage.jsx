@@ -223,8 +223,8 @@ function SetupMenu({ code, settings, onSettingsChange, space, isOwner, onSpaceCh
       <p className="setup-help">Share this code with up to {ROOM.maxPlayers - 1} other people. Your room stays available while someone is connected.</p>
       <p className="setup-player-count">CONNECTED: {playerCount} / {ROOM.maxPlayers}</p>
       <div className="setup-actions">
-        <button onClick={onEnter}>{LABELS.enter}</button>
-        <button onClick={onBack}>{LABELS.back}</button>
+        <button data-go onClick={onEnter}>{LABELS.enter}</button>
+        <button data-go onClick={onBack}>{LABELS.back}</button>
       </div>
     </section>
   );

@@ -9,6 +9,8 @@ import Room from './components/Room';
 import { connectSocket, sendMessage } from './networking/socket';
 import { voice } from './networking/voice';
 import { startUpdateCheck } from './updateCheck';
+import { goAfter, installAberration } from './aberration';
+import { CHAT } from './components/scene/config';
 
 // VARIABLES
 const BUTTONS = { create: 'Create Room', join: 'Join Room', back: 'Back' };
@@ -31,7 +33,7 @@ const SPACE_DEFAULTS = {
   guestsCanPlace: true, guestsCanDelete: true, snapToGrid: true, gridMovement: true, showGrid: true,
   brightness: 1, teleportCooldown: 5,
 };
-const SERVER_VERSION = 5;
+const SERVER_VERSION = 6;
 const OUTDATED_SERVER = 'SERVER IS OUT OF DATE. STOP IT AND RUN node server.js AGAIN (NAMES, TELEPORT AND MOVE EFFECTS NEED THE NEW SERVER).';
 
 // PROFILE
@@ -56,8 +58,8 @@ function saveProfile(profile) {
 // HOMEPAGE
 function TopButtons({ onCreate, onJoin, connected }) {
   return <div className="top-buttons">
-    <button className="menu-button" onClick={onCreate} disabled={!connected}>{BUTTONS.create}</button>
-    <button className="menu-button" onClick={onJoin} disabled={!connected}>{BUTTONS.join}</button>
+    <button className="menu-button" data-go onClick={onCreate} disabled={!connected}>{BUTTONS.create}</button>
+    <button className="menu-button" data-go onClick={onJoin} disabled={!connected}>{BUTTONS.join}</button>
   </div>;
 }
 function LeftTitle() {
@@ -86,8 +88,8 @@ function JoinMenu({ onJoin, onBack }) {
     <input aria-label="Room code" value={code} maxLength={LOBBY.codeLength}
       placeholder={LOBBY.codePlaceholder}
       onChange={e => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))} />
-    <button type="submit">{BUTTONS.join}</button>
-    <button type="button" onClick={onBack}>{BUTTONS.back}</button>
+    <button type="submit" data-go>{BUTTONS.join}</button>
+    <button type="button" data-go onClick={onBack}>{BUTTONS.back}</button>
   </form></div>;
 }
 
@@ -97,7 +99,8 @@ function OutdatedNotice() { return <div className="error-message">{OUTDATED_SERV
 function HomePage({ status, error, avatarScale, appearance, onCustomise, onCreate, onJoin, showJoin, onJoinCode, onBack }) {
   return <main className="app">
     <TopButtons connected={status === 'connected'} onCreate={onCreate} onJoin={onJoin} />
-    <Title /><Avatar scale={avatarScale} appearance={appearance} onSelect={onCustomise} /><Underscore />
+    <Title /><Avatar scale={avatarScale} appearance={appearance}
+      onSelect={point => goAfter(document.querySelector('.avatar-container'), () => onCustomise(point))} /><Underscore />
     <ConnectionStatus status={status} />
     <aside className="home-info">
       <p>{INFO.about}</p>
@@ -123,6 +126,7 @@ function App() {
   const [room, setRoom] = useState(null);
   const [myId, setMyId] = useState(null);
   const [players, setPlayers] = useState([]);
+  const [chat, setChat] = useState([]);
   const [objects, setObjects] = useState([]);
   const [models, setModels] = useState(() => new Map());
   const [settings, setSettings] = useState(loadProfile);
@@ -174,6 +178,7 @@ function App() {
       if (!active) return;
       switch (message.type) {
         case 'JOINED_ROOM':
+          setChat([]);
           setRoom({ code: message.code, playerCount: message.players?.length || 1 });
           setPlayers(message.players || []);
           setObjects(message.objects || []);
@@ -221,8 +226,12 @@ function App() {
         case 'OBJECT_UPDATED': setObjects(current => current.map(object =>
           object.id === message.object.id ? message.object : object)); break;
         case 'OBJECT_DELETED': setObjects(current => current.filter(object => object.id !== message.id)); break;
+        case 'CHAT':
+          setChat(current => [...current.slice(-(CHAT.logLimit - 1)), { id: message.id, from: message.from, name: message.name, text: message.text, at: Date.now() }]);
+          break;
         case 'LEFT_ROOM':
           stopVoice();
+          setChat([]);
           setRoom(null); setObjects([]); setModels(new Map()); setPlayers([]); setMyId(null); setOwnerId(null);
           myIdRef.current = null;
           navigate('home');
@@ -289,6 +298,7 @@ function App() {
     sendMessage(socketRef.current, 'SET_VOICE', { on: true, muted });
   }
   useEffect(() => startUpdateCheck(() => setUpdateReady(true)), []);
+  useEffect(() => installAberration(), []);
   useEffect(() => {
     if (updateReady && page === 'home') window.location.reload();
   }, [updateReady, page]);
@@ -298,11 +308,13 @@ function App() {
 
   function leaveRoom() {
     stopVoice();
+    setChat([]);
     sendMessage(socketRef.current, 'LEAVE_ROOM');
     setRoom(null); setObjects([]); setModels(new Map()); setPlayers([]); setMyId(null); setOwnerId(null); setError('');
     myIdRef.current = null;
     navigate('home');
   }
+  function sendChat(text) { sendMessage(socketRef.current, 'CHAT', { text }); }
   function openJoinMenu() { setShowJoin(true); setError(''); }
   function closeJoinMenu() { setShowJoin(false); setError(''); }
   function changeSettings(name, value) {
@@ -378,7 +390,7 @@ function App() {
       players={players} myId={myId} ownerId={ownerId} space={space} onAddObject={addObject}
       onUpdateObject={updateObject} onDeleteObject={deleteObject}
       onMove={movePlayer} onTeleport={teleportPlayer} onLeave={leaveRoom} error={error}
-      voice={voiceUi} onToggleVoice={toggleVoice} onToggleMute={toggleMute} />}
+      voice={voiceUi} onToggleVoice={toggleVoice} onToggleMute={toggleMute} chat={chat} onChat={sendChat} />}
     {outdated && page !== 'home' && <OutdatedNotice />}
     {updateReady && page !== 'home' && <UpdateNotice />}
     <WhiteTransition visible={fade} />

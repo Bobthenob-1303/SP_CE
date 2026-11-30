@@ -4,6 +4,7 @@ import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import Character, { partAnchor } from './Avatar';
 import { AVATAR_PARTS, MOVE_EFFECTS, cycleShape, normalizeAppearance } from './avatarParts';
+import { RENDER as PIXEL } from './scene/config';
 
 // VARIABLES
 const VIEW = {
@@ -123,11 +124,12 @@ function CustomisePage({ appearance, moveEffect, onMoveEffect, onChange, onReset
   return (
     <main className="customise-page">
       <header className="customise-header">
-        <button type="button" onClick={onBack}>{LABELS.back}</button>
+        <button type="button" data-go onClick={onBack}>{LABELS.back}</button>
         <h1>{LABELS.title}</h1>
         <button type="button" onClick={onReset}>{LABELS.reset}</button>
       </header>
-      <Canvas className="customise-canvas" camera={{ position: VIEW.cameraPosition, fov: VIEW.fov }}
+      <Canvas className="customise-canvas" dpr={PIXEL.pixelate ? 1 / PIXEL.pixelSize : undefined}
+        gl={{ antialias: !PIXEL.pixelate }} camera={{ position: VIEW.cameraPosition, fov: VIEW.fov }}
         onPointerMissed={() => {  }}>
         <ambientLight intensity={VIEW.ambientIntensity} />
         <directionalLight position={VIEW.keyPosition} intensity={VIEW.keyIntensity} />

@@ -8,6 +8,8 @@ import { degToRad, floorBounds } from './scene/helpers';
 import { Ground, PlacementGhost, PopoverTracker, SceneLights, SharedObject, TeleportMarker } from './scene/World';
 import { NameTagTracker, OtherPlayers, PlayerController } from './scene/Players';
 import { MoveKeys, ObjectPopover, ObjectToolbar, RoomHeader, VoicePanel } from './scene/RoomUI';
+import { ChatBox, PeerMenu } from './scene/Social';
+import { PRESETS, loadPresetBuffer } from './scene/presets';
 import { voice, volumeAt } from '../networking/voice';
 import { RENDER, VOICE } from './scene/config';
 
@@ -20,13 +22,15 @@ function loadColors() {
 
 // SCENE
 function RoomScene({ teleporting, cooling, teleport, onTeleport, onTeleportRequest, nameLayer, objects, models, players, myId, space, active, placing, ghostColor, ghostRotation, panelRef,
-  onActivate, onHover, onDismiss, onUpdateObject, onSpin, onGhostSpin, onPlace, onMove }) {
+  onActivate, onHover, onDismiss, onUpdateObject, onSpin, onGhostSpin, onPlace, onMove, onPeer }) {
   const localPlayer = players.find(player => player.id === myId);
   const bounds = useMemo(() => floorBounds(space.floorSize), [space.floorSize]);
   const [dpr, setDpr] = useState(RENDER.startDpr);
-  return <Canvas shadows="basic" dpr={dpr} gl={{ powerPreference: 'high-performance' }}
+  const pixelated = RENDER.pixelate;
+  return <Canvas shadows="basic" dpr={pixelated ? 1 / RENDER.pixelSize : dpr}
+    gl={{ powerPreference: 'high-performance', antialias: !pixelated }}
     camera={{ position: CAMERA.followOffset, fov: CAMERA.fov }} onPointerMissed={onDismiss}>
-    <PerformanceMonitor onChange={({ factor }) => setDpr(Math.min(RENDER.maxDpr, Math.max(RENDER.minDpr, Math.round((RENDER.minDpr + (RENDER.maxDpr - RENDER.minDpr) * factor) * 10) / 10)))} />
+    {!pixelated && <PerformanceMonitor onChange={({ factor }) => setDpr(Math.min(RENDER.maxDpr, Math.max(RENDER.minDpr, Math.round((RENDER.minDpr + (RENDER.maxDpr - RENDER.minDpr) * factor) * 10) / 10)))} />}
     <color attach="background" args={[space.backgroundColor]} />
     <SceneLights brightness={space.brightness} />
     <Ground bounds={bounds} floorColor={space.floorColor} showGrid={space.showGrid} />
@@ -41,7 +45,7 @@ function RoomScene({ teleporting, cooling, teleport, onTeleport, onTeleportReque
       rotatable={space.allowRotation} objects={objects} onPlace={onPlace} onSpin={onGhostSpin} />}
 
     <NameTagTracker layer={nameLayer} />
-    <OtherPlayers players={players} myId={myId} gridMovement={space.gridMovement} objects={objects} />
+    <OtherPlayers players={players} myId={myId} gridMovement={space.gridMovement} objects={objects} onSelect={onPeer} />
     {localPlayer?.entered && <PlayerController bounds={bounds} localPlayer={localPlayer} objects={objects}
       collide={space.allowCollision} gridMovement={space.gridMovement} teleport={teleport}
       onMove={onMove} onTeleport={onTeleport} />}
@@ -50,7 +54,8 @@ function RoomScene({ teleporting, cooling, teleport, onTeleport, onTeleportReque
 
 // ROOM
 function Room({ room, objects, models, players, myId, ownerId, space, onAddObject, onUploadModel, onDuplicateObject, onUpdateObject,
-  onDeleteObject, onMove, onTeleport, onLeave, error, voice: voiceState, onToggleVoice, onToggleMute }) {
+  onDeleteObject, onMove, onTeleport, onLeave, error, voice: voiceState, onToggleVoice, onToggleMute, chat, onChat }) {
+  const [peerMenu, setPeerMenu] = useState(null);
   const [activeId, setActiveId] = useState(null);
   const [hoveredId, setHoveredId] = useState(null);
   const [placing, setPlacing] = useState(null);
@@ -102,9 +107,15 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
     if (placingShape === 'model') {
       const id = placing.slice('model:'.length);
       const saved = library.find(item => item.id === id);
-      if (!saved) return;
-      if (!models.has(id)) onUploadModel({ id, name: saved.name, data: bufferToBase64(saved.buffer) });
-      onAddObject('model', { ...extra, modelId: id });
+      const preset = PRESETS.find(item => item.id === id);
+      if (!saved && !preset) return;
+      (async () => {
+        if (!models.has(id)) {
+          const buffer = saved ? saved.buffer : await loadPresetBuffer(preset);
+          onUploadModel({ id, name: (saved || preset).name, data: bufferToBase64(buffer) });
+        }
+        onAddObject('model', { ...extra, modelId: id });
+      })();
     } else {
       onAddObject(placing, { ...extra, color: colorOf(placingShape) });
     }
@@ -263,7 +274,7 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
       onUpdateObject={stableUpdate} onSpin={stableSpin} onGhostSpin={spinGhost}
       teleporting={teleporting} cooling={cooling} teleport={teleport} onTeleport={onTeleport}
       onTeleportRequest={requestTeleport}
-      onPlace={place} onMove={onMove} />
+      onPlace={place} onMove={onMove} onPeer={placing || shiftDown ? undefined : (id, x, y) => setPeerMenu({ id, x, y })} />
     <div className="name-layer" ref={nameLayer}>
       {players.filter(player => player.entered).map(player => (
         <span key={player.id} data-id={player.id} className="name-tag">
@@ -276,9 +287,13 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
     {dropNote && !dragging && <div className="drop-note">{dropNote}</div>}
     {flash > 0 && <div key={flash} className="teleport-flash" />}
     <RoomHeader room={room} isOwner={isOwner} onLeave={onLeave} />
+    {peerMenu && players.find(player => player.id === peerMenu.id) && <PeerMenu key={peerMenu.id + peerMenu.x}
+      player={players.find(player => player.id === peerMenu.id)} x={peerMenu.x} y={peerMenu.y} onClose={() => setPeerMenu(null)} />}
+    <ChatBox messages={chat || []} myId={myId} onSend={onChat} />
     <VoicePanel voice={voiceState} allowed={space.allowVoiceChat} onToggleVoice={onToggleVoice} onToggleMute={onToggleMute} />
     <ObjectToolbar placing={placing} disabled={!canPlace} onPick={togglePlacing}
-      items={[...CATALOGUE.items, ...library.map(item => ({ shape: 'model', id: item.id, label: item.name }))]}
+      items={[...CATALOGUE.items, ...PRESETS.map(item => ({ shape: 'model', id: item.id, label: item.name, preset: true })),
+        ...library.map(item => ({ shape: 'model', id: item.id, label: item.name }))]}
       colors={Object.fromEntries(CATALOGUE.items.map(item => [item.shape, colorOf(item.shape)]))}
       onColor={changeColor} onUpload={uploadToLibrary} onRemove={removeFromLibraryById} />
     {active && !placing && <ObjectPopover object={active} panelRef={panelRef}

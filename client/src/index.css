@@ -457,6 +457,11 @@ body {
   z-index: var(--avatar-layer);
 }
 
+.avatar-container canvas,
+.customise-canvas canvas {
+  image-rendering: pixelated;
+}
+
 .avatar-container canvas {
   display: var(--avatar-canvas-display);
 
@@ -572,6 +577,7 @@ body {
 }
 
 .shared-room canvas {
+  image-rendering: pixelated;
   display: block;
 
   width: var(--room-canvas-width);
@@ -1922,4 +1928,120 @@ body {
   .room-header.collapsed {
     transform: translateX(calc(100% + var(--mobile-room-header-side) + 1rem));
   }
+}
+
+/* PEER MENU */
+
+.peer-menu {
+  position: fixed;
+  z-index: 80;
+  width: 15rem;
+  padding: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  background: #000000;
+  color: #ffffff;
+  border: 3px solid #ffffff;
+  box-shadow: 4px 4px 0 #666666;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+}
+.peer-menu h3 { font-size: 0.8rem; font-weight: 400; }
+.peer-menu p { color: #aaaaaa; }
+.peer-menu button {
+  padding: 0.45rem;
+  background: #000000;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+.peer-menu button:hover { background: #ffffff; color: #000000; }
+.peer-menu input[type="range"] { width: 100%; accent-color: #ffffff; }
+
+/* CHAT */
+
+.chat {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 60;
+  width: min(22rem, calc(100vw - 2rem));
+  height: 12rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.5rem;
+  background: #000000;
+  color: #ffffff;
+  border: 3px solid #ffffff;
+  box-shadow: 4px 4px 0 #666666;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  opacity: 0.1;
+  transition: width 0.25s ease, height 0.25s ease, right 0.25s ease, bottom 0.25s ease, opacity 0.2s ease;
+}
+.chat.active,
+.chat.fresh { opacity: 1; }
+.chat.expanded {
+  right: 25vw;
+  bottom: 25vh;
+  width: 50vw;
+  height: 50vh;
+  font-size: 0.8rem;
+}
+.chat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.chat-log {
+  min-width: 1.8rem;
+  padding: 0.15rem 0.4rem;
+  background: #000000;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  font: inherit;
+  cursor: pointer;
+}
+.chat-log:hover { background: #ffffff; color: #000000; }
+.chat-list {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  word-break: break-word;
+}
+.chat.expanded .chat-list {
+  overflow-y: auto;
+  justify-content: flex-start;
+}
+.chat-list p.mine b { color: #aaaaaa; }
+.chat form { display: flex; }
+.chat input {
+  flex: 1;
+  padding: 0.4rem;
+  background: #000000;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  font: inherit;
+  letter-spacing: inherit;
+  outline: none;
+}
+
+/* PRESET SLOTS */
+
+.catalogue-label {
+  font-size: 0.62rem;
+  line-height: 1.1;
+  letter-spacing: 0;
+  text-align: center;
+  word-break: break-all;
+  overflow: hidden;
+  pointer-events: none;
 }

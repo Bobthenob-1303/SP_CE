@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import Character from '../Avatar';
-import { CAMERA, COLLISION, DIRECTIONS, PLAYER, VOICE } from './config';
+import { CAMERA, COLLISION, DIRECTIONS, PLAYER, TRAIL, VOICE } from './config';
 import { voice } from '../../networking/voice';
 import { clampCell, shortestAngle } from './helpers';
 import { groundHeight } from './stacking';
@@ -58,11 +58,103 @@ function useTalk() {
 
 const avatarRoots = new Map();
 
-function AvatarRig({ rig, scale, appearance, playerId }) {
+const isHead = event => /^part-(head|hat)$/.test(event.object?.name || '');
+
+function AvatarRig({ rig, scale, appearance, playerId, onSelect }) {
   useLayoutEffect(() => {
     avatarRoots.set(playerId, { root: rig.root, scale, rig });
     return () => { avatarRoots.delete(playerId); };
   }, [playerId, scale]);
+  const handlers = onSelect ? {
+    onClick: event => {
+      if (!isHead(event)) return;
+      event.stopPropagation();
+      onSelect(playerId, event.nativeEvent.clientX, event.nativeEvent.clientY);
+    },
+    onPointerOver: event => { if (isHead(event)) document.body.style.cursor = 'pointer'; },
+    onPointerOut: () => { document.body.style.cursor = ''; },
+  } : {};
+  return (
+    <group ref={rig.root} {...handlers}>
+      <group ref={rig.squash}>
+        <group position={[0, PLAYER.rootHeight * scale, 0]}>
+          <group scale={PLAYER.baseScale * scale}><Character appearance={appearance} /></group>
+        </group>
+      </group>
+    </group>
+  );
+}
+
+// TRAIL
+function pointBehind(path, distance) {
+  let walked = 0;
+  for (let index = path.length - 1; index > 0; index -= 1) {
+    const from = path[index];
+    const to = path[index - 1];
+    const length = Math.hypot(from.x - to.x, from.z - to.z);
+    if (walked + length >= distance) {
+      const t = length > 0 ? (distance - walked) / length : 0;
+      return { x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t, f: to.f, strength: 1 };
+    }
+    walked += length;
+  }
+  return { ...path[0], strength: Math.min(1, walked / distance) };
+}
+
+function useTrail() {
+  const rigs = TRAIL.ghosts.map(() => useAvatarRig());
+  const state = useRef({
+    points: [],
+    ghosts: TRAIL.ghosts.map(() => ({ alpha: 0, x: 0, z: 0, f: 0, strength: 0 })),
+  });
+  const longest = Math.max(...TRAIL.ghosts.map(ghost => ghost.tiles));
+  return useMemo(() => ({
+    rigs,
+    step({ x, z, facing, moving, delta, objects, reset }) {
+      const s = state.current;
+      const { points } = s;
+      if (reset) { points.length = 0; s.ghosts.forEach(ghost => { ghost.alpha = 0; }); }
+      if (moving) {
+        const last = points[points.length - 1];
+        if (!last) points.push({ x, z, f: facing });
+        else {
+          const gap = Math.hypot(x - last.x, z - last.z);
+          if (gap > TRAIL.jump) { points.length = 0; s.ghosts.forEach(ghost => { ghost.alpha = 0; }); points.push({ x, z, f: facing }); }
+          else if (gap >= TRAIL.sample) points.push({ x, z, f: facing });
+        }
+        const path = [...points, { x, z, f: facing }];
+        TRAIL.ghosts.forEach((setting, index) => {
+          Object.assign(s.ghosts[index], pointBehind(path, setting.tiles));
+        });
+        let kept = 0;
+        for (let index = points.length - 1; index > 0; index -= 1) {
+          kept += Math.hypot(points[index].x - points[index - 1].x, points[index].z - points[index - 1].z);
+          if (kept > longest + 1) { points.splice(0, index - 1); break; }
+        }
+      }
+      let anyVisible = false;
+      TRAIL.ghosts.forEach((setting, index) => {
+        const ghost = s.ghosts[index];
+        const target = moving ? setting.opacity * ghost.strength : 0;
+        ghost.alpha += (target - ghost.alpha) * (1 - Math.exp(-(target > ghost.alpha ? TRAIL.rise : TRAIL.fall) * delta));
+        const rig = rigs[index];
+        const root = rig.root.current;
+        if (!root) return;
+        root.visible = ghost.alpha > 0.01;
+        if (!root.visible) return;
+        anyVisible = true;
+        rig.apply({
+          x: ghost.x, z: ghost.z, lift: groundHeight(ghost.x, ghost.z, objects),
+          facing: ghost.f, squashXZ: 1, squashY: 1, opacity: ghost.alpha,
+        });
+      });
+      if (!moving && !anyVisible) points.length = 0;
+    },
+  }), [rigs.length]);
+}
+
+function GhostAvatar({ rig, scale, appearance }) {
+  useLayoutEffect(() => { if (rig.root.current) rig.root.current.visible = false; }, []);
   return (
     <group ref={rig.root}>
       <group ref={rig.squash}>
@@ -82,6 +174,7 @@ export function PlayerController({ bounds, localPlayer, objects, collide, gridMo
   const [animator] = useState(() => new HopAnimator(startX, startZ));
   const ground = useRef(0);
   const talkOf = useTalk();
+  const trail = useTrail();
 
   const position = useRef(new THREE.Vector3(startX, 0, startZ));
   const keys = useRef(new Set());
@@ -264,6 +357,12 @@ export function PlayerController({ bounds, localPlayer, objects, collide, gridMo
       tilt: animator.tilt,
       talk: talkOf(localPlayer.id, delta),
     });
+    if (animator.effect === 'fade') {
+      trail.step({
+        x: position.current.x, z: position.current.z, facing: facing.current,
+        moving: held.current.length > 0 || animator.busy, delta, objects, reset: Boolean(animator.warp),
+      });
+    }
 
     look.current.copy(position.current);
     look.current.y += CAMERA.lookHeight;
@@ -276,12 +375,17 @@ export function PlayerController({ bounds, localPlayer, objects, collide, gridMo
     camera.lookAt(look.current);
   });
 
-  return <AvatarRig rig={rig} scale={avatarScale} appearance={appearance} playerId={localPlayer.id} />;
+  return <>
+    <AvatarRig rig={rig} scale={avatarScale} appearance={appearance} playerId={localPlayer.id} />
+    {animator.effect === 'fade' && trail.rigs.map((ghost, index) => <GhostAvatar key={index} rig={ghost} scale={avatarScale} appearance={appearance} />)}
+  </>;
 }
 
 // REMOTE
-function RemotePlayer({ playerId, position, speed, scale, appearance, gridMovement, moveEffect, objects }) {
+function RemotePlayer({ playerId, position, speed, scale, appearance, gridMovement, moveEffect, objects, onSelect }) {
   const rig = useAvatarRig();
+  const trail = useTrail();
+  const movingNow = useRef(false);
   const [animator] = useState(() => new HopAnimator(position[0], position[2]));
   animator.effect = moveEffect || 'squash';
   const ground = useRef(0);
@@ -314,6 +418,7 @@ function RemotePlayer({ playerId, position, speed, scale, appearance, gridMoveme
   }, [position[0], position[2]]);
 
   useFrame((_, delta) => {
+    movingNow.current = false;
     if (animator.warp) {
       animator.advance(delta);
       animator.update(delta);
@@ -329,6 +434,7 @@ function RemotePlayer({ playerId, position, speed, scale, appearance, gridMoveme
         remaining = animator.advance(remaining);
       }
       animator.update(delta);
+      movingNow.current = animator.busy || queue.current.length > 0;
     } else {
       const glide = 1 - Math.exp(-PLAYER.remoteGlide * delta);
       const dx = glideTarget.current.x - animator.x;
@@ -336,6 +442,7 @@ function RemotePlayer({ playerId, position, speed, scale, appearance, gridMoveme
       if (Math.abs(dx) + Math.abs(dz) > 0.02) faceTarget.current = Math.atan2(dx, dz);
       animator.track(animator.x + dx * glide, animator.z + dz * glide, Math.abs(dx) + Math.abs(dz) > 0.02);
       animator.update(delta);
+      movingNow.current = Math.abs(dx) + Math.abs(dz) > 0.02;
     }
     facing.current += shortestAngle(facing.current, faceTarget.current) * Math.min(1, delta * PLAYER.turnSpeed);
     ground.current += (groundHeight(animator.x, animator.z, objects) - ground.current) * (1 - Math.exp(-20 * delta));
@@ -350,16 +457,25 @@ function RemotePlayer({ playerId, position, speed, scale, appearance, gridMoveme
       tilt: animator.tilt,
       talk: talkOf(playerId, delta),
     });
+    if (animator.effect === 'fade') {
+      trail.step({
+        x: animator.x, z: animator.z, facing: facing.current,
+        moving: movingNow.current, delta, objects, reset: Boolean(animator.warp),
+      });
+    }
   });
 
-  return <AvatarRig rig={rig} scale={scale} appearance={appearance} playerId={playerId} />;
+  return <>
+    <AvatarRig rig={rig} scale={scale} appearance={appearance} playerId={playerId} onSelect={onSelect} />
+    {animator.effect === 'fade' && trail.rigs.map((ghost, index) => <GhostAvatar key={index} rig={ghost} scale={scale} appearance={appearance} />)}
+  </>;
 }
 
-export function OtherPlayers({ players, myId, gridMovement, objects }) {
+export function OtherPlayers({ players, myId, gridMovement, objects, onSelect }) {
   return players.filter(player => player.id !== myId && player.entered).map(player => (
     <RemotePlayer key={player.id} playerId={player.id} position={player.position} gridMovement={gridMovement}
       speed={player.settings?.speed || 4} scale={player.settings?.avatarScale || 1}
-      appearance={player.settings?.appearance} moveEffect={player.settings?.moveEffect} objects={objects} />
+      appearance={player.settings?.appearance} moveEffect={player.settings?.moveEffect} objects={objects} onSelect={onSelect} />
   ));
 }
 

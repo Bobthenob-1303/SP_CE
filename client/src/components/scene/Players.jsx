@@ -67,6 +67,11 @@ function useTalk() {
 
 const avatarRoots = new Map();
 
+export function avatarFacing(id) {
+  const avatar = avatarRoots.get(id);
+  return avatar?.root.current ? avatar.root.current.rotation.y : null;
+}
+
 const isHead = event => /^part-(head|hat)$/.test(event.object?.name || '');
 
 function AvatarRig({ rig, scale, appearance, playerId, onSelect, slimy }) {
@@ -178,7 +183,7 @@ function GhostAvatar({ rig, scale, appearance }) {
 }
 
 // LOCAL
-export function PlayerController({ bounds, localPlayer, objects, collide, gridMovement, teleport, onMove, onTeleport, posing }) {
+export function PlayerController({ bounds, localPlayer, objects, collide, gridMovement, teleport, onMove, onTeleport, posing, locked }) {
   const rig = useAvatarRig();
   const startX = localPlayer?.position?.[0] || 0;
   const startZ = localPlayer?.position?.[2] || 0;
@@ -202,6 +207,9 @@ export function PlayerController({ bounds, localPlayer, objects, collide, gridMo
   const appearance = localPlayer?.settings?.appearance;
   animator.effect = localPlayer?.settings?.moveEffect || 'squash';
   animator.pose = Boolean(posing);
+  const lockedRef = useRef(false);
+  lockedRef.current = Boolean(locked);
+  useEffect(() => { if (locked) { keys.current.clear(); held.current = []; } }, [locked]);
   const drops = useSlimeDrops(appearance, avatarScale);
   const radius = COLLISION.playerRadius * avatarScale;
 
@@ -241,7 +249,7 @@ export function PlayerController({ bounds, localPlayer, objects, collide, gridMo
   // KEYBOARD
   useEffect(() => {
     function onKeyDown(event) {
-      if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName || '') || document.querySelector('.avatar-editor')) return;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName || '') || document.querySelector('.avatar-editor') || lockedRef.current) return;
       const key = event.key.toLowerCase();
       if (!DIRECTIONS[key]) return;
       event.preventDefault();

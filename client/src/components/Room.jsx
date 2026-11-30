@@ -7,9 +7,11 @@ import { bufferToBase64, loadLibrary, readModelFile, removeFromLibrary, saveToLi
 import { degToRad, floorBounds } from './scene/helpers';
 import { Ground, PlacementGhost, PopoverTracker, SceneLights, SharedObject, TeleportMarker } from './scene/World';
 import { NameTagTracker, OtherPlayers, PlayerController } from './scene/Players';
-import { MoveKeys, Joystick, TeleportButton, useCoarsePointer, ObjectPopover, ObjectToolbar, RoomHeader, VoicePanel } from './scene/RoomUI';
+import { MoveKeys, Joystick, TeleportButton, useCoarsePointer, ObjectPopover, ObjectToolbar, VoidMenu, RoomHeader, VoicePanel } from './scene/RoomUI';
 import { ChatBox, PeerMenu } from './scene/Social';
 import AvatarEditor from './AvatarEditor';
+import VoidBackdrop, { VoidStreaks, VOID_TIMING } from './scene/VoidBackdrop';
+import voidImage from '../assets/background/infinitevoid.jpg';
 import { PRESETS, loadPresetBuffer } from './scene/presets';
 import { voice, volumeAt } from '../networking/voice';
 import { BUBBLE, CHAT, RENDER, VOICE } from './scene/config';
@@ -22,7 +24,7 @@ function loadColors() {
 }
 
 // SCENE
-function RoomScene({ bubbleLayer, teleporting, cooling, teleport, onTeleport, onTeleportRequest, nameLayer, objects, models, players, myId, space, active, placing, ghostColor, ghostRotation, panelRef,
+function RoomScene({ locked, voidView, streaks, bubbleLayer, teleporting, cooling, teleport, onTeleport, onTeleportRequest, nameLayer, objects, models, players, myId, space, active, placing, ghostColor, ghostRotation, panelRef,
   onActivate, onHover, onDismiss, onUpdateObject, onSpin, onGhostSpin, onPlace, onMove, onPeer, posing }) {
   const localPlayer = players.find(player => player.id === myId);
   const bounds = useMemo(() => floorBounds(space.floorSize), [space.floorSize]);
@@ -32,9 +34,11 @@ function RoomScene({ bubbleLayer, teleporting, cooling, teleport, onTeleport, on
     gl={{ powerPreference: 'high-performance', antialias: !pixelated }}
     camera={{ position: CAMERA.followOffset, fov: CAMERA.fov }} onPointerMissed={onDismiss}>
     {!pixelated && <PerformanceMonitor onChange={({ factor }) => setDpr(Math.min(RENDER.maxDpr, Math.max(RENDER.minDpr, Math.round((RENDER.minDpr + (RENDER.maxDpr - RENDER.minDpr) * factor) * 10) / 10)))} />}
-    <color attach="background" args={[space.backgroundColor]} />
+    {!voidView && <color attach="background" args={[space.backgroundColor]} />}
+    {voidView && <VoidBackdrop />}
+    {streaks && <VoidStreaks playerId={myId} />}
     <SceneLights brightness={space.brightness} />
-    <Ground bounds={bounds} floorColor={space.floorColor} showGrid={space.showGrid} />
+    <Ground bounds={bounds} floorColor={space.floorColor} showGrid={space.showGrid} hidden={voidView} />
 
     {objects.map(object => <SharedObject key={object.id} bounds={bounds} object={object} model={models.get(object.modelId)}
       active={active?.id === object.id} placing={Boolean(placing) || teleporting}
@@ -50,13 +54,13 @@ function RoomScene({ bubbleLayer, teleporting, cooling, teleport, onTeleport, on
     <OtherPlayers players={players} myId={myId} gridMovement={space.gridMovement} objects={objects} onSelect={onPeer} />
     {localPlayer?.entered && <PlayerController bounds={bounds} localPlayer={localPlayer} objects={objects}
       collide={space.allowCollision} gridMovement={space.gridMovement} teleport={teleport}
-      onMove={onMove} onTeleport={onTeleport} posing={posing} />}
+      onMove={onMove} onTeleport={onTeleport} posing={posing} locked={locked} />}
   </Canvas>;
 }
 
 // ROOM
 function Room({ room, objects, models, players, myId, ownerId, space, onAddObject, onUploadModel, onDuplicateObject, onUpdateObject,
-  onDeleteObject, onMove, onPose, onAvatar, onTeleport, onLeave, error, voice: voiceState, onToggleVoice, onToggleMute, chat, onChat }) {
+  onDeleteObject, onMove, onPose, onAvatar, onVoid, onTeleport, onLeave, error, voice: voiceState, onToggleVoice, onToggleMute, chat, onChat }) {
   const [peerMenu, setPeerMenu] = useState(null);
   const [activeId, setActiveId] = useState(null);
   const [hoveredId, setHoveredId] = useState(null);
@@ -70,6 +74,28 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
   const [readyAt, setReadyAt] = useState(0);
   const [cooling, setCooling] = useState(false);
   const [flash, setFlash] = useState(0);
+  const [voidFlash, setVoidFlash] = useState({ id: 0, off: false });
+  // Switching the Infinite Void on: streaks of light start first, then the screen flashes white and the view changes under it.
+  // Switching it off: the flash comes first and the normal view returns under it.
+  const [voidView, setVoidView] = useState(space.infiniteVoid);
+  const [voidLead, setVoidLead] = useState(false);
+  const voidWas = useRef(space.infiniteVoid);
+  useEffect(() => {
+    if (voidWas.current === space.infiniteVoid) return undefined;
+    voidWas.current = space.infiniteVoid;
+    const timers = [];
+    if (space.infiniteVoid) {
+      setVoidLead(true);
+      timers.push(setTimeout(() => setVoidFlash(flash => ({ id: flash.id + 1, off: false })), VOID_TIMING.lead));
+      timers.push(setTimeout(() => { setVoidView(true); setVoidLead(false); }, VOID_TIMING.lead + VOID_TIMING.rise));
+    } else {
+      setVoidLead(false);
+      setVoidFlash(flash => ({ id: flash.id + 1, off: true }));
+      timers.push(setTimeout(() => setVoidView(false), VOID_TIMING.riseOff));
+    }
+    return () => timers.forEach(clearTimeout);
+  }, [space.infiniteVoid]);
+  useEffect(() => { const image = new Image(); image.src = voidImage; }, []);
   const nameLayer = useRef(null);
   const bubbleLayer = useRef(null);
   const [, setBubbleTick] = useState(0);
@@ -89,7 +115,8 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
 
   const active = objects.find(object => object.id === activeId) || null;
   const isOwner = myId === ownerId;
-  const canPlace = isOwner || space.guestsCanPlace;
+  const locked = space.infiniteVoid && !isOwner;
+  const canPlace = (isOwner || space.guestsCanPlace) && !locked;
   const canDelete = isOwner || space.guestsCanDelete;
 
   // ACTIONS
@@ -237,7 +264,7 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
       window.removeEventListener('blur', off);
     };
   }, []);
-  const teleporting = shiftDown && !placing;
+  const teleporting = shiftDown && !placing && !locked;
   useEffect(() => { onPose?.(teleporting); return () => onPose?.(false); }, [teleporting]);
 
   // VOICE
@@ -276,20 +303,22 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
   }
 
   useEffect(() => { if (!canPlace) setPlacing(null); }, [canPlace]);
+  useEffect(() => { if (locked) setEditing(false); }, [locked]);
 
   // HINTS
   let hint = null;
-  if (placing) hint = LABELS.placing;
+  if (locked) hint = 'THE ADMIN IS IN THE INFINITE VOID · YOU ARE LOCKED';
+  else if (placing) hint = LABELS.placing;
   else if ((hoveredId || activeId) && space.allowRotation) hint = LABELS.rotate;
 
-  return <main className="shared-room">
-    <RoomScene bubbleLayer={bubbleLayer} nameLayer={nameLayer} objects={objects} models={models} players={players} myId={myId} space={space}
+  return <main className={`shared-room${voidView ? ' in-void' : ''}`}>
+    <RoomScene voidView={voidView} streaks={voidView || voidLead} bubbleLayer={bubbleLayer} nameLayer={nameLayer} objects={objects} models={models} players={players} myId={myId} space={space}
       active={active} placing={placingShape} ghostColor={placingShape === 'model' ? '#ffffff' : colorOf(placingShape)} ghostRotation={ghostRotation} panelRef={panelRef}
       onActivate={setActiveId} onHover={setHoveredId} onDismiss={() => setActiveId(null)}
       onUpdateObject={stableUpdate} onSpin={stableSpin} onGhostSpin={spinGhost}
       teleporting={teleporting} cooling={cooling} teleport={teleport} onTeleport={onTeleport}
       onTeleportRequest={requestTeleport}
-      posing={teleporting}
+      posing={teleporting} locked={locked}
       onPlace={place} onMove={onMove} onPeer={placing || shiftDown ? undefined : (id, x, y) => setPeerMenu({ id, x, y })} />
     <div className="name-layer" ref={nameLayer}>
       {players.filter(player => player.entered).map(player => (
@@ -307,10 +336,13 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
     {dragging && <div className="drop-overlay"><span>DROP .GLB FILE TO ADD IT TO THE CATALOGUE</span></div>}
     {dropNote && !dragging && <div className="drop-note">{dropNote}</div>}
     {flash > 0 && <div key={flash} className="teleport-flash" />}
+    {voidFlash.id > 0 && <div key={`void${voidFlash.id}`} className={`void-flash${voidFlash.off ? ' is-off' : ''}`} />}
+    {voidView && <div className="void-vignette" />}
     <RoomHeader room={room} isOwner={isOwner} onLeave={onLeave} />
     {peerMenu && players.find(player => player.id === peerMenu.id) && <PeerMenu key={peerMenu.id + peerMenu.x}
       player={players.find(player => player.id === peerMenu.id)} x={peerMenu.x} y={peerMenu.y} onClose={() => setPeerMenu(null)} onWhisper={(id, text) => onChat(text, id)} />}
     <ChatBox messages={chat || []} myId={myId} onSend={onChat} open={editing}
+      disabled={locked}
       onCustomise={() => { window.dispatchEvent(new Event('blur')); setEditing(value => !value); }}
       editor={editing && <AvatarEditor initial={players.find(player => player.id === myId)?.settings || {}}
         onCancel={() => setEditing(false)} onConfirm={draft => { onAvatar(draft); setEditing(false); }} />} />
@@ -320,6 +352,7 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
         ...library.map(item => ({ shape: 'model', id: item.id, label: item.name }))]}
       colors={Object.fromEntries(CATALOGUE.items.map(item => [item.shape, colorOf(item.shape)]))}
       onColor={changeColor} onUpload={uploadToLibrary} onRemove={removeFromLibraryById} />
+    {isOwner && <VoidMenu on={space.infiniteVoid} onToggle={onVoid} />}
     {active && !placing && <ObjectPopover object={active} panelRef={panelRef}
       canRotate={space.allowRotation} canDelete={canDelete} canDuplicate={canPlace} floorSize={space.floorSize}
       onUpdate={onUpdateObject} onDuplicate={onDuplicateObject}

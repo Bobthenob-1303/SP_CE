@@ -46,7 +46,7 @@ export function PeerMenu({ player, x, y, onClose, onWhisper }) {
 }
 
 // CHAT
-export function ChatBox({ messages, myId, onSend, onCustomise, editor, open }) {
+export function ChatBox({ messages, myId, onSend, onCustomise, editor, open, disabled }) {
   const [text, setText] = useState('');
   const [focused, setFocused] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -87,7 +87,7 @@ export function ChatBox({ messages, myId, onSend, onCustomise, editor, open }) {
   return <>
   {!expanded && <div className="dock-stack">
   {editor}
-  <button type="button" className={`customise-dock${open ? ' is-open' : ''}`} onClick={onCustomise} aria-expanded={Boolean(open)}>
+  <button type="button" className={`customise-dock${open ? ' is-open' : ''}`} disabled={disabled} onClick={onCustomise} aria-expanded={Boolean(open)}>
     <span>CUSTOMISE</span>
     <svg viewBox="0 0 12 12" width="14" height="14" aria-hidden="true"><path d="M1 9 L6 3 L11 9" fill="none" stroke="currentColor" strokeWidth="2.2" /></svg>
   </button>

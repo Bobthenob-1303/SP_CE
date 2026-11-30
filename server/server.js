@@ -5,7 +5,7 @@ const http = require('node:http');
 // VARIABLES
 const SERVER = {
   port: Number(process.env.PORT) || 3000,
-  version: 8,
+  version: 9,
   maxPlayers: 4,
   codeLength: 6,
   alphabet: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
@@ -81,6 +81,7 @@ const SPACE = {
     showGrid: true,
     brightness: 1,
     teleportCooldown: 5,
+    infiniteVoid: false,
   },
   ranges: { floorSize: [10, 400], brightness: [0.4, 1.6], teleportCooldown: [0, 60] },
   integers: ['floorSize', 'teleportCooldown'],
@@ -147,6 +148,17 @@ function generateCode() {
 function getRoom(socket) {
   const room = rooms.get(socket.roomCode);
   return room && room.players.has(socket) ? room : null;
+}
+
+// While the owner is in the Infinite Void, everyone else is frozen
+function frozen(socket, room) {
+  return room.space.infiniteVoid === true && !isOwner(socket, room);
+}
+
+function frozenNotice(socket, room) {
+  if (!frozen(socket, room)) return false;
+  send(socket, 'ERROR', { message: 'The room creator is in the Infinite Void. You are locked until they return.' });
+  return true;
 }
 
 function isOwner(socket, room) {
@@ -265,6 +277,7 @@ function updateSettings(socket, data) {
 function updateAvatar(socket, data) {
   const room = getRoom(socket);
   if (!room || !socket.entered) return;
+  if (frozen(socket, room)) return;
   if (!finiteNumber(data.speed, PLAYER.minSpeed, PLAYER.maxSpeed) ||
       !finiteNumber(data.avatarScale, PLAYER.minScale, PLAYER.maxScale)) return;
   socket.settings = { ...socket.settings, speed: data.speed, avatarScale: data.avatarScale,
@@ -295,6 +308,7 @@ function enterRoom(socket) {
 function teleportPlayer(socket, data) {
   const room = getRoom(socket);
   if (!room || !socket.entered || !validXZ(data.position, roomBounds(room))) return;
+  if (frozen(socket, room)) return;
   const now = Date.now();
   const cooldownMs = room.space.teleportCooldown * 1000;
   const sinceLast = now - (socket.lastTeleportAt || 0);
@@ -347,6 +361,7 @@ function relayVoiceSignal(socket, data) {
 function setPose(socket, data) {
   const room = getRoom(socket);
   if (!room || !socket.entered) return;
+  if (frozen(socket, room)) return;
   socket.posing = data.on === true;
   broadcast(room, 'PLAYER_POSE', { playerId: socket.playerId, on: socket.posing });
 }
@@ -354,6 +369,7 @@ function setPose(socket, data) {
 function movePlayer(socket, data) {
   const room = getRoom(socket);
   if (!room || !socket.entered || !validXZ(data.position, roomBounds(room))) return;
+  if (frozen(socket, room)) return;
   const now = Date.now();
   const delta = Math.max(0, (now - socket.lastMoveAt) / 1000);
   const distance = Math.hypot(data.position[0] - socket.position[0], data.position[2] - socket.position[2]);
@@ -492,6 +508,7 @@ function broadcastObjects(room, objects) {
 function addObject(socket, data) {
   const room = getRoom(socket);
   if (!room || !socket.entered || !OBJECT.allowedShapes.includes(data.shape)) return;
+  if (frozenNotice(socket, room)) return;
   if (!isOwner(socket, room) && !room.space.guestsCanPlace) {
     return send(socket, 'ERROR', { message: 'The room creator has disabled placing objects.' });
   }
@@ -537,6 +554,7 @@ function addObject(socket, data) {
 function updateObject(socket, data) {
   const room = getRoom(socket);
   if (!room || !socket.entered) return;
+  if (frozenNotice(socket, room)) return;
   const object = room.objects.find(item => item.id === data.id);
   if (!object) return;
   if (data.scale !== undefined && (object.shape === 'plane' || object.shape === 'wall' ||
@@ -573,6 +591,7 @@ function updateObject(socket, data) {
 function uploadModel(socket, data) {
   const room = getRoom(socket);
   if (!room || !socket.entered) return;
+  if (frozenNotice(socket, room)) return;
   if (!isOwner(socket, room) && !room.space.guestsCanPlace) {
     return send(socket, 'ERROR', { message: 'The room creator has disabled placing objects.' });
   }
@@ -595,6 +614,7 @@ function uploadModel(socket, data) {
 function duplicateObject(socket, data) {
   const room = getRoom(socket);
   if (!room || !socket.entered) return;
+  if (frozenNotice(socket, room)) return;
   const source = room.objects.find(item => item.id === data.id);
   if (!source) return;
   if (!isOwner(socket, room) && !room.space.guestsCanPlace) {
@@ -615,6 +635,7 @@ function duplicateObject(socket, data) {
 function deleteObject(socket, data) {
   const room = getRoom(socket);
   if (!room || !socket.entered) return;
+  if (frozenNotice(socket, room)) return;
   if (!isOwner(socket, room) && !room.space.guestsCanDelete) {
     return send(socket, 'ERROR', { message: 'The room creator has disabled deleting objects.' });
   }

@@ -31,9 +31,9 @@ const SPACE_DEFAULTS = {
   backgroundColor: '#ffffff', floorColor: '#eeeeee',
   allowRotation: true, allowCollision: true, allowVoiceChat: true,
   guestsCanPlace: true, guestsCanDelete: true, snapToGrid: true, gridMovement: true, showGrid: true,
-  brightness: 1, teleportCooldown: 5,
+  brightness: 1, teleportCooldown: 5, infiniteVoid: false,
 };
-const SERVER_VERSION = 8;
+const SERVER_VERSION = 9;
 const OUTDATED_SERVER = 'SERVER IS OUT OF DATE. STOP IT AND RUN node server.js AGAIN (NAMES, TELEPORT AND MOVE EFFECTS NEED THE NEW SERVER).';
 
 // PROFILE
@@ -411,7 +411,7 @@ function App() {
     {page === 'room' && room && <RoomPage room={room} objects={objects} models={models} onUploadModel={uploadModel} onDuplicateObject={duplicateObject}
       players={players} myId={myId} ownerId={ownerId} space={space} onAddObject={addObject}
       onUpdateObject={updateObject} onDeleteObject={deleteObject}
-      onMove={movePlayer} onPose={setPose} onAvatar={applyAvatar} onTeleport={teleportPlayer} onLeave={leaveRoom} error={error}
+      onMove={movePlayer} onPose={setPose} onAvatar={applyAvatar} onVoid={on => changeSpace('infiniteVoid', on)} onTeleport={teleportPlayer} onLeave={leaveRoom} error={error}
       voice={voiceUi} onToggleVoice={toggleVoice} onToggleMute={toggleMute} chat={chat} onChat={sendChat} />}
     {outdated && page !== 'home' && <OutdatedNotice />}
     {updateReady && page !== 'home' && <UpdateNotice />}

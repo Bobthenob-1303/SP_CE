@@ -8,7 +8,7 @@ import { objectHeight, restBase } from './stacking';
 import { useModelScene } from './models';
 
 // WORLD
-export function Ground({ floorColor, showGrid, bounds }) {
+export function Ground({ floorColor, showGrid, bounds, hidden }) {
   const gridColor = useMemo(() => {
     const color = new THREE.Color(floorColor);
     const { l } = color.getHSL({ h: 0, s: 0, l: 0 });
@@ -16,11 +16,11 @@ export function Ground({ floorColor, showGrid, bounds }) {
   }, [floorColor]);
   return (
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[bounds.centre, 0, bounds.centre]} receiveShadow>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[bounds.centre, 0, bounds.centre]} receiveShadow visible={!hidden}>
         <planeGeometry args={[bounds.size, bounds.size]} />
         <meshStandardMaterial color={floorColor} />
       </mesh>
-      {showGrid && <gridHelper args={[bounds.size, bounds.size, gridColor, gridColor]}
+      {showGrid && !hidden && <gridHelper args={[bounds.size, bounds.size, gridColor, gridColor]}
         position={[bounds.centre, 0.008, bounds.centre]} />}
     </group>
   );

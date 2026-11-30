@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CATALOGUE, LABELS, MODELS, OBJECT, ROOM } from './config';
 import { degToRad, radToDeg } from './helpers';
 
@@ -64,6 +64,45 @@ const ICONS = {
 };
 function ObjectIcon({ shape, color }) {
   return <svg viewBox="0 0 64 64" className="catalogue-icon" aria-hidden="true">{ICONS[shape](color)}</svg>;
+}
+
+// Admin-only: a small + in its own box beside the ADD OBJECT box, opening a tab with the Infinite Void switch
+export function VoidMenu({ on, onToggle }) {
+  const [open, setOpen] = useState(false);
+  const [place, setPlace] = useState(null);
+  const root = useRef(null);
+  useLayoutEffect(() => {
+    const bar = document.querySelector('.room-toolbar');
+    if (!bar) return undefined;
+    const gap = 10;
+    const update = () => {
+      const box = bar.getBoundingClientRect();
+      const bottom = window.innerHeight - box.bottom;
+      // beside the toolbar on its right, or on its left when there is no room on the right (phones)
+      if (window.innerWidth - box.right < 64) setPlace({ right: window.innerWidth - box.left + gap, bottom, height: box.height });
+      else setPlace({ left: box.right + gap, bottom, height: box.height });
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(bar);
+    window.addEventListener('resize', update);
+    return () => { observer.disconnect(); window.removeEventListener('resize', update); };
+  }, []);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = event => { if (!root.current?.contains(event.target)) setOpen(false); };
+    window.addEventListener('pointerdown', onDown);
+    return () => window.removeEventListener('pointerdown', onDown);
+  }, [open]);
+  if (!place) return null;
+  return <div className="void-box" ref={root} style={place}>
+    {open && <div className="void-tab">
+      <button type="button" data-aberrate className={on ? 'is-active' : ''}
+        onClick={() => { onToggle(!on); setOpen(false); }}>INFINITE VOID: {on ? 'ON' : 'OFF'}</button>
+    </div>}
+    <button type="button" data-aberrate className={`void-plus${open || on ? ' is-active' : ''}`} aria-expanded={open}
+      aria-label="Admin tools" onClick={() => setOpen(value => !value)}>+</button>
+  </div>;
 }
 
 export function ObjectToolbar({ placing, disabled, items, colors, onColor, onPick, onUpload, onRemove, extra }) {

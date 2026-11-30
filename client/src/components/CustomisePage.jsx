@@ -3,14 +3,14 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import Character, { partAnchor } from './Avatar';
-import { AVATAR_PARTS, MOVE_EFFECTS, cycleShape, normalizeAppearance } from './avatarParts';
+import { AVATAR_PARTS, cycleShape, normalizeAppearance } from './avatarParts';
 import { RENDER as PIXEL } from './scene/config';
 
 // VARIABLES
 const VIEW = {
-  cameraPosition: [0, 0.8, 7.5],
+  cameraPosition: [0, 1.28, 7.5],
   fov: 40,
-  target: [0, 0.6, 0],
+  target: [0, 1.08, 0],
   ambientIntensity: 2,
   keyIntensity: 3,
   keyPosition: [5, 5, 5],
@@ -100,7 +100,7 @@ function PartPanel({ part, look, panelRef, onChange }) {
 }
 
 // PAGE
-function CustomisePage({ appearance, moveEffect, onMoveEffect, onChange, onReset, onBack }) {
+function CustomisePage({ appearance, onChange, onReset, onBack }) {
   const [focus, setFocus] = useState(null);
   const [hovered, setHovered] = useState(null);
   const panelRef = useRef(null);
@@ -125,9 +125,14 @@ function CustomisePage({ appearance, moveEffect, onMoveEffect, onChange, onReset
     <main className="customise-page">
       <header className="customise-header">
         <button type="button" data-go onClick={onBack}>{LABELS.back}</button>
-        <h1>{LABELS.title}</h1>
         <button type="button" onClick={onReset}>{LABELS.reset}</button>
       </header>
+      <h1 className="customise-title" aria-label={LABELS.title}>
+        {[LABELS.title.slice(0, 4), LABELS.title.slice(4)].map((group, g) => (
+          <div key={g} aria-hidden="true">{[...group].map((letter, i) => <span key={i}>{letter}</span>)}</div>
+        ))}
+      </h1>
+      <div className="customise-underscore" />
       <Canvas className="customise-canvas" dpr={PIXEL.pixelate ? 1 / PIXEL.pixelSize : undefined}
         gl={{ antialias: !PIXEL.pixelate }} camera={{ position: VIEW.cameraPosition, fov: VIEW.fov }}
         onPointerMissed={() => {  }}>
@@ -142,16 +147,6 @@ function CustomisePage({ appearance, moveEffect, onMoveEffect, onChange, onReset
           maxPolarAngle={(VIEW.maxPolar * Math.PI) / 180} />
       </Canvas>
       {focus && <PartPanel key={focus} part={focus} look={look} panelRef={panelRef} onChange={change} />}
-      <div className="customise-style">
-        <span>TELEPORT STYLE</span>
-        <div className="effect-buttons" role="radiogroup" aria-label="Teleport style">
-          {MOVE_EFFECTS.map(item => (
-            <button key={item.id} type="button" role="radio" aria-checked={moveEffect === item.id}
-              className={`effect-button${moveEffect === item.id ? ' is-active' : ''}`}
-              onClick={() => onMoveEffect(item.id)}>{item.label}</button>
-          ))}
-        </div>
-      </div>
       <p className="customise-hint">{LABELS.hint}</p>
     </main>
   );

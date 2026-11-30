@@ -3,6 +3,9 @@ const EFFECT = { durationMs: 750, goMs: 200, amount: 22, wobbles: 7, hover: 0.3 
 const running = new WeakSet();
 const passing = new WeakSet();
 const active = new WeakMap();
+const hovered = new WeakSet();
+const looping = new WeakSet();
+const LETTERS = '.title-left span, .title-right span';
 const NS = 'http://www.w3.org/2000/svg';
 let defs = null;
 let counter = 0;
@@ -42,9 +45,9 @@ function makeFilter() {
   return { id, filter, red: filter.querySelector('[result="ro"]'), blue: filter.querySelector('[result="bo"]') };
 }
 
-export function aberrate(element, amount = EFFECT.amount) {
+export function aberrate(element, amount = EFFECT.amount, loop = false) {
   if (!element || reduced()) return;
-  active.get(element)?.();
+  active.get(element)?.(true);
   const { id, filter, red, blue } = makeFilter();
   const before = element.style.filter;
   const hint = element.style.willChange;
@@ -53,18 +56,21 @@ export function aberrate(element, amount = EFFECT.amount) {
   const start = performance.now();
   const phase = Math.random() * Math.PI * 2;
   let frame = 0;
-  function finish() {
+  function finish(replaced = false) {
     cancelAnimationFrame(frame);
     element.style.filter = before;
     element.style.willChange = hint;
     filter.remove();
     active.delete(element);
+    if (loop) looping.delete(element);
+    else if (!replaced && hovered.has(element)) hoverOn(element);
   }
+  if (loop) looping.add(element);
   active.set(element, finish);
   function tick(now) {
     const t = (now - start) / EFFECT.durationMs;
-    if (t >= 1) { finish(); return; }
-    const power = (1 - t) ** 1.4;
+    if (t >= 1 && !loop) { finish(); return; }
+    const power = loop ? 1 : (1 - t) ** 1.4;
     const wave = Math.PI * 2 * EFFECT.wobbles * t;
     const x = amount * power * (0.8 * Math.cos(wave) + 0.35 * Math.sin(wave * 2.3 + phase));
     const y = amount * 0.15 * power * Math.sin(wave * 1.7 + phase);
@@ -77,6 +83,10 @@ export function aberrate(element, amount = EFFECT.amount) {
   frame = requestAnimationFrame(tick);
 }
 
+export function aberrateScreen() {
+  aberrate(document.documentElement, EFFECT.amount * EFFECT.hover * 0.5);
+}
+
 export function goAfter(element, action) {
   if (!element || reduced()) { action(); return; }
   if (running.has(element)) return;
@@ -86,35 +96,61 @@ export function goAfter(element, action) {
   setTimeout(action, EFFECT.goMs);
 }
 
-function eligible(button) {
-  if (!button || button.disabled || button.closest('.error-message')) return false;
-  return !button.closest('.shared-room') || button.hasAttribute('data-aberrate');
+function hoverOn(element) {
+  aberrate(element, EFFECT.amount * EFFECT.hover, true);
+}
+
+function squash(element) {
+  element.animate(
+    [{ scale: '1 1' }, { scale: '1.14 0.8', offset: 0.35 }, { scale: '1 1' }],
+    { duration: 380, easing: 'ease-out' },
+  );
+}
+
+function pick(event) {
+  const target = event.target;
+  if (!target?.closest) return null;
+  const letter = target.closest(LETTERS);
+  if (letter) return letter;
+  const button = target.closest('button');
+  if (!button || button.disabled || button.closest('.error-message')) return null;
+  if (button.closest('.shared-room') && !button.hasAttribute('data-aberrate')) return null;
+  return button;
 }
 
 export function installAberration() {
   function onClick(event) {
-    const button = event.target.closest?.('button');
-    if (!button || button.disabled) return;
-    if (passing.has(button)) { passing.delete(button); return; }
-    if (!eligible(button)) return;
-    if (button.hasAttribute('data-go')) {
+    const element = pick(event);
+    if (!element) return;
+    if (passing.has(element)) { passing.delete(element); return; }
+    if (element.matches(LETTERS)) { squash(element); aberrate(element); return; }
+    if (element.hasAttribute('data-go')) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      goAfter(button, () => { passing.add(button); button.click(); });
+      goAfter(element, () => { passing.add(element); element.click(); });
       return;
     }
-    aberrate(button);
+    aberrate(element);
   }
-  function onHover(event) {
+  function onOver(event) {
     if (event.pointerType && event.pointerType !== 'mouse') return;
-    const button = event.target.closest?.('button');
-    if (!eligible(button) || button.contains(event.relatedTarget) || running.has(button)) return;
-    aberrate(button, EFFECT.amount * EFFECT.hover);
+    const element = pick(event);
+    if (!element || element.contains(event.relatedTarget) || hovered.has(element)) return;
+    hovered.add(element);
+    if (!running.has(element)) hoverOn(element);
+  }
+  function onOut(event) {
+    const element = pick(event);
+    if (!element || !hovered.has(element) || element.contains(event.relatedTarget)) return;
+    hovered.delete(element);
+    if (looping.has(element)) active.get(element)?.(true);
   }
   document.addEventListener('click', onClick, true);
-  document.addEventListener('pointerover', onHover, true);
+  document.addEventListener('pointerover', onOver, true);
+  document.addEventListener('pointerout', onOut, true);
   return () => {
     document.removeEventListener('click', onClick, true);
-    document.removeEventListener('pointerover', onHover, true);
+    document.removeEventListener('pointerover', onOver, true);
+    document.removeEventListener('pointerout', onOut, true);
   };
 }

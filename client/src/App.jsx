@@ -96,16 +96,26 @@ function JoinMenu({ onJoin, onBack }) {
 // PAGES
 function UpdateNotice() { return <button className="error-message update-notice" onClick={() => window.location.reload()}>NEW VERSION READY — CLICK TO UPDATE</button>; }
 function OutdatedNotice() { return <div className="error-message">{OUTDATED_SERVER}</div>; }
+function InfoBox() {
+  const [open, setOpen] = useState(true);
+  const [clicks, setClicks] = useState(0);
+  return <div className="home-info-wrap">
+    <aside className={`home-info${open ? '' : ' collapsed'}`}>
+      <p>{INFO.about}</p>
+      <strong>{INFO.hint}</strong>
+    </aside>
+    <button key={clicks} className={`info-toggle${clicks ? ' pop' : ''}`}
+      onClick={() => { setOpen(value => !value); setClicks(count => count + 1); }}
+      aria-label={open ? 'Hide info' : 'Show info'} aria-expanded={open}>×</button>
+  </div>;
+}
 function HomePage({ status, error, avatarScale, appearance, onCustomise, onCreate, onJoin, showJoin, onJoinCode, onBack }) {
   return <main className="app">
     <TopButtons connected={status === 'connected'} onCreate={onCreate} onJoin={onJoin} />
     <Title /><Avatar scale={avatarScale} appearance={appearance}
       onSelect={point => goAfter(document.querySelector('.avatar-container'), () => onCustomise(point))} /><Underscore />
     <ConnectionStatus status={status} />
-    <aside className="home-info">
-      <p>{INFO.about}</p>
-      <strong>{INFO.hint}</strong>
-    </aside>
+    <InfoBox />
     {showJoin && <JoinMenu onJoin={onJoinCode} onBack={onBack} />}
     <ErrorMessage error={error} />
   </main>;
@@ -376,8 +386,7 @@ function App() {
       onJoinCode={joinRoom} onBack={closeJoinMenu} />}
     {page === 'username' && <UsernamePage initial={settings.name} error={error} onSubmit={submitUsername}
       onBack={() => { setError(''); navigate('home'); }} />}
-    {page === 'customise' && <CustomisePage appearance={settings.appearance} moveEffect={settings.moveEffect}
-      onMoveEffect={effect => changeSettings('moveEffect', effect)}
+    {page === 'customise' && <CustomisePage appearance={settings.appearance}
       onChange={changeAppearance} onReset={resetAppearance} onBack={() => navigate('home')} />}
     {circle && <div className="circle-reveal" onTransitionEnd={event => { if (event.propertyName === 'transform') circleDone(); }}
       style={{ left: circle.x, top: circle.y, width: circle.radius * 2, height: circle.radius * 2,

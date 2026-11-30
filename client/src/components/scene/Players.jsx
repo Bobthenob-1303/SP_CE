@@ -8,6 +8,7 @@ import { clampCell, shortestAngle } from './helpers';
 import { groundHeight } from './stacking';
 import { resolveCollisions } from './collision';
 import { HopAnimator } from './HopAnimator';
+import { aberrateScreen } from '../../aberration';
 
 // RIG
 function useAvatarRig() {
@@ -266,6 +267,7 @@ export function PlayerController({ bounds, localPlayer, objects, collide, gridMo
     if (!teleport) return;
     const [cellX, cellZ] = nearestFreeCell(teleport.x, teleport.z);
     animator.warpTo(cellX, cellZ);
+    aberrateScreen();
     onTeleport([cellX, 0, cellZ]);
   }, [teleport?.id]);
 

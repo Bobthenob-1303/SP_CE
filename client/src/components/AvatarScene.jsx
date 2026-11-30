@@ -1,6 +1,6 @@
 
 import { useEffect } from "react";
-import { Canvas, useThree } from "@react-three/fiber";
+import { Canvas, events as defaultEvents, useThree } from "@react-three/fiber";
 import Character from "./Avatar";
 import CameraControls, { CAMERA } from "./Camera";
 import { RENDER as PIXEL } from "./scene/config";
@@ -19,6 +19,12 @@ const RENDER = {
   pixelRatio: [1, 2],
   antialias: true,
 };
+
+function pointFromWindow(event, state) {
+  const rect = state.gl.domElement.getBoundingClientRect();
+  state.pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
+  state.raycaster.setFromCamera(state.pointer, state.camera);
+}
 
 // COMPONENTS
 
@@ -59,6 +65,8 @@ function AvatarScene({ scale = 1, appearance, onSelect }) {
   return (
     <div className="avatar-container">
       <Canvas
+        eventSource={document.getElementById('root')}
+        events={store => ({ ...defaultEvents(store), compute: pointFromWindow })}
         dpr={PIXEL.pixelate ? 1 / PIXEL.pixelSize : RENDER.pixelRatio}
         gl={{ antialias: PIXEL.pixelate ? false : RENDER.antialias }}
         camera={{
@@ -73,6 +81,7 @@ function AvatarScene({ scale = 1, appearance, onSelect }) {
         <group scale={scale}
           onClick={event => {
             if (!onSelect || event.delta > CLICK.maxDrag) return;
+            if (event.nativeEvent.target?.closest?.('button, input, .home-info-wrap')) return;
             event.stopPropagation();
             onSelect({ x: event.nativeEvent.clientX, y: event.nativeEvent.clientY });
           }}

@@ -1,10 +1,10 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MOVE_EFFECTS } from './avatarParts';
 import * as THREE from 'three';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import Character from './Avatar';
-import { ROOM } from './scene/config';
+import { ROOM, RENDER as PIXEL } from './scene/config';
 
 // VARIABLES
 const PREVIEW = {
@@ -97,17 +97,69 @@ function FloorPreview({ space }) {
     </group>
   );
 }
-function CharacterPreview({ settings, space, showSpace }) {
+const DEMO = { feetY: -1.14, hop: 0.35, crouch: 0.07, air: -0.04, land: 0.09, flyHeight: 1.2 };
+const DEMO_SECONDS = { squash: 0.5, fade: 2, fly: 5.8 };
+const ease = x => x * x * (3 - 2 * x);
+const span = (t, from, to) => Math.min(Math.max((t - from) / (to - from), 0), 1);
+function demoPose(effect, t) {
+  if (effect === 'fade') return { lift: 0, squash: 0, opacity: Math.abs(1 - ease(span(t, 0, 1)) - ease(span(t, 1, 2))) };
+  if (effect === 'fly') {
+    const up = ease(span(t, 0, 0.4)) - ease(span(t, 5.4, 5.8));
+    return { lift: DEMO.flyHeight * up + 0.05 * up * Math.sin(t * 4), squash: 0, opacity: 1 };
+  }
+  if (t < 0.1) return { lift: 0, squash: DEMO.crouch * (t / 0.1), opacity: 1 };
+  if (t < 0.35) {
+    const p = (t - 0.1) / 0.25;
+    return { lift: DEMO.hop * Math.sin(Math.PI * p), squash: DEMO.crouch + (DEMO.air - DEMO.crouch) * ease(Math.min(p * 3, 1)), opacity: 1 };
+  }
+  const q = (t - 0.35) / 0.15;
+  return { lift: 0, squash: DEMO.land * (1 - ease(q)), opacity: 1 };
+}
+function Motion({ demo, children }) {
+  const group = useRef(null);
+  const run = useRef({ t: Infinity, effect: 'squash', shown: 1, rest: true });
+  const lastId = useRef(demo?.id);
+  useEffect(() => {
+    if (!demo || demo.id === lastId.current) return;
+    lastId.current = demo.id;
+    run.current = { t: 0, effect: demo.effect, shown: run.current.shown, rest: false };
+  }, [demo?.id]);
+  useFrame((_, delta) => {
+    const r = run.current;
+    if (r.rest && r.shown === 1) return;
+    let pose = { lift: 0, squash: 0, opacity: 1 };
+    if (r.t < DEMO_SECONDS[r.effect]) {
+      r.t += Math.min(delta, 0.05);
+      pose = demoPose(r.effect, Math.min(r.t, DEMO_SECONDS[r.effect]));
+    } else r.rest = true;
+    if (!group.current) return;
+    group.current.position.y = DEMO.feetY + pose.lift;
+    group.current.scale.set(1 + pose.squash * 0.5, 1 - pose.squash, 1 + pose.squash * 0.5);
+    if (pose.opacity !== r.shown) {
+      r.shown = pose.opacity;
+      group.current.traverse(object => {
+        [].concat(object.material || []).forEach(material => {
+          material.transparent = pose.opacity < 1;
+          material.opacity = pose.opacity;
+          material.needsUpdate = true;
+        });
+      });
+    }
+  });
+  return <group ref={group} position={[0, DEMO.feetY, 0]}><group position={[0, -DEMO.feetY, 0]}>{children}</group></group>;
+}
+function CharacterPreview({ settings, space, showSpace, demo }) {
   const background = showSpace ? space.backgroundColor : null;
   const avatarScale = settings.avatarScale * (showSpace ? FLOOR_PREVIEW.avatarScale : 1);
   const avatarY = showSpace ? FLOOR_PREVIEW.floorY + FLOOR_PREVIEW.feetOffset * avatarScale : 0;
   return (
     <section className="setup-preview" aria-label="Character preview">
-      <Canvas camera={{ position: showSpace ? FLOOR_PREVIEW.cameraPosition : PREVIEW.cameraPosition, fov: PREVIEW.fov }}>
+      <Canvas dpr={PIXEL.pixelate ? 1 / PIXEL.pixelSize : undefined} gl={{ antialias: !PIXEL.pixelate }}
+        camera={{ position: showSpace ? FLOOR_PREVIEW.cameraPosition : PREVIEW.cameraPosition, fov: PREVIEW.fov }}>
         {background && <color attach="background" args={[background]} />}
         <ambientLight intensity={PREVIEW.ambientIntensity} />
         <directionalLight position={PREVIEW.keyPosition} intensity={PREVIEW.keyIntensity} />
-        <group position={[0, avatarY, 0]} scale={avatarScale}><Character appearance={settings.appearance} /></group>
+        <group position={[0, avatarY, 0]} scale={avatarScale}><Motion demo={demo}><Character appearance={settings.appearance} /></Motion></group>
         {showSpace && <FloorPreview space={space} />}
         <OrbitControls target={showSpace ? FLOOR_PREVIEW.target : PREVIEW.target} enablePan={false} enableZoom={false} />
       </Canvas>
@@ -214,7 +266,7 @@ function SetupMenu({ code, settings, onSettingsChange, space, isOwner, onSpaceCh
   onEnter, onBack, playerCount, tab, onTabChange }) {
   return (
     <section className="setup-menu">
-      <div className="setup-header"><span>SP_CE / SETUP</span><h1>{LABELS.heading}</h1></div>
+      <div className="setup-header"><h1>{LABELS.heading}</h1></div>
       <SetupTabs tab={tab} onChange={onTabChange} />
       {tab === 'avatar'
         ? <AvatarPanel settings={settings} onChange={onSettingsChange} />
@@ -231,10 +283,15 @@ function SetupMenu({ code, settings, onSettingsChange, space, isOwner, onSpaceCh
 }
 function SetupPage({ room, settings, onSettingsChange, space, isOwner, onSpaceChange, onEnter, onBack }) {
   const [tab, setTab] = useState('avatar');
+  const [demo, setDemo] = useState(null);
+  const changeSettings = (name, value) => {
+    if (name === 'moveEffect') setDemo(previous => ({ effect: value, id: (previous?.id || 0) + 1 }));
+    onSettingsChange(name, value);
+  };
   return (
     <main className="setup-page">
-      <CharacterPreview key={tab} settings={settings} space={space} showSpace={tab === 'space'} />
-      <SetupMenu code={room.code} settings={settings} onSettingsChange={onSettingsChange}
+      <CharacterPreview key={tab} settings={settings} space={space} showSpace={tab === 'space'} demo={demo} />
+      <SetupMenu code={room.code} settings={settings} onSettingsChange={changeSettings}
         space={space} isOwner={isOwner} onSpaceChange={onSpaceChange}
         onEnter={onEnter} onBack={onBack} playerCount={room.playerCount}
         tab={tab} onTabChange={setTab} />

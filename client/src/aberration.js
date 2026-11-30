@@ -1,5 +1,5 @@
 // ABERRATION
-const EFFECT = { durationMs: 750, goMs: 200, amount: 22, wobbles: 7, hover: 0.3 };
+const EFFECT = { durationMs: 750, goMs: 200, amount: 22, wobbles: 7, hover: 0.3, ambient: 4 };
 const running = new WeakSet();
 const passing = new WeakSet();
 const active = new WeakMap();
@@ -118,7 +118,17 @@ function pick(event) {
   return button;
 }
 
+function installAmbient() {
+  const { id, red, blue } = makeFilter();
+  red.setAttribute('dx', String(EFFECT.ambient));
+  red.setAttribute('dy', String(EFFECT.ambient * 0.15));
+  blue.setAttribute('dx', String(-EFFECT.ambient));
+  blue.setAttribute('dy', String(-EFFECT.ambient * 0.15));
+  document.documentElement.style.filter = `url(#${id})`;
+}
+
 export function installAberration() {
+  installAmbient();
   function onClick(event) {
     const element = pick(event);
     if (!element) return;

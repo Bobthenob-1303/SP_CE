@@ -891,6 +891,7 @@ body {
   background: var(--setup-preview-background);
 }
 .setup-preview canvas {
+  image-rendering: pixelated;
   display: block;
   width: 100%;
   height: 100%;
@@ -2104,3 +2105,9 @@ body {
 @media (max-width: 600px) {
   .menu-button { font-size: min(calc(var(--button-font-size) * 3), 5.5vw); }
 }
+
+
+/* SETUP ACTIONS */
+
+.setup-actions { width: 100%; justify-content: center; }
+.setup-actions button { flex: 1 1 0; text-align: center; font-size: 1.5rem; padding: 1.2rem 1rem; }

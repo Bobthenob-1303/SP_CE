@@ -35,7 +35,7 @@ const OBJECT = {
   allowedShapes: ['cube', 'sphere', 'pyramid', 'hexagon', 'plane', 'wall', 'model'],
   defaultScale: 1,
   minScale: 0.3,
-  maxScale: 5,
+  maxScale: 8,
   heights: { cube: 1, sphere: 1, pyramid: 1.2, hexagon: 0.6, plane: 0.1, model: 1 },
   defaultColors: {
     cube: '#ed8358', sphere: '#6a9ddd', pyramid: '#9f81ce', hexagon: '#6fbf8b', plane: '#d9c36a', wall: '#8fb7d6',

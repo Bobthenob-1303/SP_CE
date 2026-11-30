@@ -115,7 +115,7 @@ export const OBJECT = {
   sphereSegments: 24,
   defaultScale: 1,
   minScale: 0.3,
-  maxScale: 5,
+  maxScale: 8,
   scaleStep: 0.1,
   snapSize: 1,
   ghostOpacity: 0.3,

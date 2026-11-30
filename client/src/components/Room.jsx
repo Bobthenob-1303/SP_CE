@@ -7,7 +7,7 @@ import { bufferToBase64, loadLibrary, readModelFile, removeFromLibrary, saveToLi
 import { degToRad, floorBounds } from './scene/helpers';
 import { Ground, PlacementGhost, PopoverTracker, SceneLights, SharedObject, TeleportMarker } from './scene/World';
 import { NameTagTracker, OtherPlayers, PlayerController } from './scene/Players';
-import { MoveKeys, ObjectPopover, ObjectToolbar, RoomHeader, VoicePanel } from './scene/RoomUI';
+import { MoveKeys, TouchControls, useCoarsePointer, ObjectPopover, ObjectToolbar, RoomHeader, VoicePanel } from './scene/RoomUI';
 import { ChatBox, PeerMenu } from './scene/Social';
 import { PRESETS, loadPresetBuffer } from './scene/presets';
 import { voice, volumeAt } from '../networking/voice';
@@ -62,6 +62,7 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
   const [ghostRotation, setGhostRotation] = useState(0);
   const panelRef = useRef(null);
   const [shiftDown, setShiftDown] = useState(false);
+  const coarse = useCoarsePointer();
   const [teleport, setTeleport] = useState(null);
   const [readyAt, setReadyAt] = useState(0);
   const [cooling, setCooling] = useState(false);
@@ -257,6 +258,7 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
     if (time < readyAt) return;
     setTeleport({ id: (teleport?.id || 0) + 1, x, z });
     setReadyAt(time + space.teleportCooldown * 1000);
+    if (coarse) setShiftDown(false);
     if (players.find(player => player.id === myId)?.settings?.moveEffect === 'fly') setFlash(count => count + 1);
   }
 
@@ -300,7 +302,8 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
       canRotate={space.allowRotation} canDelete={canDelete} canDuplicate={canPlace} floorSize={space.floorSize}
       onUpdate={onUpdateObject} onDuplicate={onDuplicateObject}
       onDelete={id => { onDeleteObject(id); setActiveId(null); }} />}
-    <div className={`room-activity${error || hint ? '' : ' has-keys'}`}>{error || hint || <MoveKeys shiftDown={shiftDown} readyAt={readyAt} cooldownTotal={space.teleportCooldown} />}</div>
+    <div className={`room-activity${error || hint ? '' : ' has-keys'}`}>{error || hint || (coarse ? null : <MoveKeys shiftDown={shiftDown} readyAt={readyAt} cooldownTotal={space.teleportCooldown} />)}</div>
+    {coarse && !placing && <TouchControls teleportOn={shiftDown} cooling={cooling} onToggleTeleport={() => setShiftDown(value => !value)} />}
   </main>;
 }
 export default Room;

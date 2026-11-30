@@ -114,6 +114,7 @@ export const OBJECT = {
   wallThickness: 0.1,
   colorStorageKey: 'sp_ce_shape_colors',
   highlight: '#f1c84c',
+  highlightMix: 0.5,
   sphereSegments: 24,
   defaultScale: 1,
   minScale: 0.3,

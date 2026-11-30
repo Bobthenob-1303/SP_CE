@@ -973,9 +973,9 @@ body {
 
 /* MOBILE SETUP LAYOUT */
 @media (max-width: 600px) {
-  .setup-page { grid-template-columns: 1fr; grid-template-rows: var(--setup-mobile-preview-height) auto; }
+  .setup-page { grid-template-columns: 1fr; grid-template-rows: var(--setup-mobile-preview-height) max-content; align-content: start; }
   .setup-preview { min-height: var(--setup-mobile-preview-height); }
-  .setup-menu { min-height: calc(100dvh - var(--setup-mobile-preview-height)); }
+  .setup-menu { min-height: calc(100dvh - var(--setup-mobile-preview-height)); justify-content: flex-start; overflow: visible; }
 }
 
 /* BLOCKY RETRO THEME */
@@ -2111,3 +2111,52 @@ body {
 
 .setup-actions { width: 100%; justify-content: center; }
 .setup-actions button { flex: 1 1 0; text-align: center; font-size: 1.5rem; padding: 1.2rem 1rem; }
+
+
+/* TOUCH CONTROLS */
+
+.shared-room canvas { touch-action: none; }
+.touch-pad {
+  position: absolute;
+  left: 0.9rem;
+  bottom: 5.4rem;
+  z-index: var(--room-ui-layer);
+  display: grid;
+  grid-template-columns: repeat(3, 3.4rem);
+  grid-template-rows: repeat(2, 3.4rem);
+  gap: 0.4rem;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.touch-pad button, .touch-teleport {
+  background: #000000;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  box-shadow: 3px 3px 0 #777777;
+  font-family: inherit;
+  font-size: 1.2rem;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.touch-pad button:active, .touch-teleport.is-on { background: #ffffff; color: #000000; }
+.touch-pad .pad-up { grid-column: 2; grid-row: 1; }
+.touch-pad .pad-left { grid-column: 1; grid-row: 2; }
+.touch-pad .pad-down { grid-column: 2; grid-row: 2; }
+.touch-pad .pad-right { grid-column: 3; grid-row: 2; }
+.touch-teleport {
+  position: absolute;
+  right: 0.9rem;
+  bottom: 5.4rem;
+  z-index: var(--room-ui-layer);
+  padding: 0.9rem 1rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+}
+.touch-teleport.is-cooling { opacity: 0.5; }
+
+@media (max-width: 600px) {
+  .room-header { font-size: calc(var(--room-ui-font-size) * 1.2); }
+  .touch-pad, .touch-teleport { bottom: 8.6rem; }
+  .chat:not(.expanded) { top: 7rem; bottom: auto; right: 0.5rem; height: 8rem; width: min(16rem, calc(100vw - 1rem)); }
+}

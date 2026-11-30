@@ -151,6 +151,50 @@ export function VoicePanel({ voice, allowed, onToggleVoice, onToggleMute }) {
   </div>;
 }
 
+// TOUCH CONTROLS
+export function useCoarsePointer() {
+  const query = '(pointer: coarse)';
+  const [coarse, setCoarse] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(query).matches);
+  useEffect(() => {
+    const media = window.matchMedia?.(query);
+    if (!media) return undefined;
+    const update = () => setCoarse(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  return coarse;
+}
+
+const PAD = [['w', '▲', 'pad-up'], ['a', '◀', 'pad-left'], ['s', '▼', 'pad-down'], ['d', '▶', 'pad-right']];
+function sendKey(type, key) { window.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true })); }
+
+export function TouchControls({ teleportOn, cooling, onToggleTeleport }) {
+  const pressed = useRef(new Set());
+  useEffect(() => () => { pressed.current.forEach(key => sendKey('keyup', key)); pressed.current.clear(); }, []);
+  function press(event, key) {
+    event.preventDefault();
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    pressed.current.add(key);
+    sendKey('keydown', key);
+  }
+  function release(key) {
+    if (!pressed.current.delete(key)) return;
+    sendKey('keyup', key);
+  }
+  return <>
+    <div className="touch-pad" role="group" aria-label="Move">
+      {PAD.map(([key, label, className]) => (
+        <button key={key} type="button" className={className} aria-label={`Move ${key}`}
+          onPointerDown={event => press(event, key)} onPointerUp={() => release(key)}
+          onPointerCancel={() => release(key)} onLostPointerCapture={() => release(key)}
+          onContextMenu={event => event.preventDefault()}>{label}</button>
+      ))}
+    </div>
+    <button type="button" className={`touch-teleport${teleportOn ? ' is-on' : ''}${cooling ? ' is-cooling' : ''}`}
+      onClick={onToggleTeleport}>{teleportOn ? 'TAP FLOOR' : 'TELEPORT'}</button>
+  </>;
+}
+
 export function MoveKeys({ shiftDown, readyAt = 0, cooldownTotal = 0 }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {

@@ -54,6 +54,8 @@ function ModelBody({ model }) {
   </group>;
 }
 
+const tint = color => new THREE.Color(color).lerp(new THREE.Color(OBJECT.highlight), OBJECT.highlightMix);
+
 function SharedObjectBase({ bounds, model, object, active, placing, snap, rotatable,
   onActivate, onHover, onUpdate, onSpin }) {
   const dragging = useRef(false);
@@ -111,7 +113,7 @@ function SharedObjectBase({ bounds, model, object, active, placing, snap, rotata
         ? <ModelBody model={model} />
         : <mesh castShadow receiveShadow>
           <ObjectGeometry shape={object.shape} size={object.size} />
-          <meshStandardMaterial color={active ? OBJECT.highlight : shapeColor(object)} />
+          <meshStandardMaterial color={active ? tint(shapeColor(object)) : shapeColor(object)} />
         </mesh>}
     </group>
   );

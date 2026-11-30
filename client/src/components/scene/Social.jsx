@@ -5,8 +5,10 @@ import { voice } from '../../networking/voice';
 const typing = event => /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName || '');
 
 // PEER MENU
-export function PeerMenu({ player, x, y, onClose }) {
+export function PeerMenu({ player, x, y, onClose, onWhisper }) {
   const [state, setState] = useState(() => voice.peerState(player.id));
+  const [composing, setComposing] = useState(false);
+  const [text, setText] = useState('');
   const menu = useRef(null);
   useEffect(() => {
     const away = event => { if (!menu.current?.contains(event.target)) onClose(); };
@@ -19,8 +21,22 @@ export function PeerMenu({ player, x, y, onClose }) {
   const top = Math.max(8, Math.min(y + 12, window.innerHeight - 190));
   function setMuted(muted) { voice.setPeerMuted(player.id, muted); setState(voice.peerState(player.id)); }
   function setGain(gain) { voice.setPeerGain(player.id, gain); setState(voice.peerState(player.id)); }
+  function send(event) {
+    event.preventDefault();
+    const clean = text.trim();
+    if (clean) onWhisper(player.id, clean);
+    onClose();
+  }
   return <div className="peer-menu" ref={menu} style={{ left, top }}>
     <h3>{player.settings?.name || 'PLAYER'}</h3>
+    {composing
+      ? <form className="peer-whisper" onSubmit={send}>
+        <input autoFocus value={text} maxLength={CHAT.maxChars} autoComplete="off" spellCheck="false"
+          placeholder="PRIVATE MESSAGE" onChange={event => setText(event.target.value)}
+          onKeyDown={event => { if (event.key === 'Escape') onClose(); event.stopPropagation(); }} />
+        <button type="submit">SEND</button>
+      </form>
+      : <button onClick={() => setComposing(true)}>MESSAGE</button>}
     {!player.voice?.on && <p>VOICE IS OFF FOR THEM</p>}
     <button onClick={() => setMuted(!state.muted)}>{state.muted ? 'UNMUTE' : 'MUTE'}</button>
     <label>VOLUME: {Math.round(state.gain * 100)}%</label>
@@ -75,7 +91,9 @@ export function ChatBox({ messages, myId, onSend }) {
         aria-label={expanded ? 'Close chat log' : 'Open chat log'}>{expanded ? '×' : 'LOG'}</button>
     </div>
     <div className="chat-list" ref={list}>
-      {shown.map(message => <p key={message.id} className={message.from === myId ? 'mine' : ''}><b>{message.name}</b> {message.text}</p>)}
+      {shown.map(message => message.to
+        ? <p key={message.id} className={`whisper${message.from === myId ? ' mine' : ''}`}><b>{message.from === myId ? `YOU → ${message.toName}` : `${message.name} → YOU`}</b> {message.text}</p>
+        : <p key={message.id} className={message.from === myId ? 'mine' : ''}><b>{message.name}</b> {message.text}</p>)}
     </div>
     <form onSubmit={submit}>
       <input ref={input} value={text} maxLength={CHAT.maxChars} autoComplete="off" spellCheck="false"

@@ -33,7 +33,7 @@ const SPACE_DEFAULTS = {
   guestsCanPlace: true, guestsCanDelete: true, snapToGrid: true, gridMovement: true, showGrid: true,
   brightness: 1, teleportCooldown: 5,
 };
-const SERVER_VERSION = 6;
+const SERVER_VERSION = 7;
 const OUTDATED_SERVER = 'SERVER IS OUT OF DATE. STOP IT AND RUN node server.js AGAIN (NAMES, TELEPORT AND MOVE EFFECTS NEED THE NEW SERVER).';
 
 // PROFILE
@@ -237,7 +237,7 @@ function App() {
           object.id === message.object.id ? message.object : object)); break;
         case 'OBJECT_DELETED': setObjects(current => current.filter(object => object.id !== message.id)); break;
         case 'CHAT':
-          setChat(current => [...current.slice(-(CHAT.logLimit - 1)), { id: message.id, from: message.from, name: message.name, text: message.text, at: Date.now() }]);
+          setChat(current => [...current.slice(-(CHAT.logLimit - 1)), { id: message.id, from: message.from, name: message.name, text: message.text, to: message.to, toName: message.toName, at: Date.now() }]);
           break;
         case 'LEFT_ROOM':
           stopVoice();
@@ -324,7 +324,7 @@ function App() {
     myIdRef.current = null;
     navigate('home');
   }
-  function sendChat(text) { sendMessage(socketRef.current, 'CHAT', { text }); }
+  function sendChat(text, to) { sendMessage(socketRef.current, 'CHAT', to ? { text, to } : { text }); }
   function openJoinMenu() { setShowJoin(true); setError(''); }
   function closeJoinMenu() { setShowJoin(false); setError(''); }
   function changeSettings(name, value) {

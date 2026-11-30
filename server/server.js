@@ -5,7 +5,7 @@ const http = require('node:http');
 // VARIABLES
 const SERVER = {
   port: Number(process.env.PORT) || 3000,
-  version: 6,
+  version: 7,
   maxPlayers: 4,
   codeLength: 6,
   alphabet: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
@@ -300,7 +300,13 @@ function chatMessage(socket, data) {
   const now = Date.now();
   if (now - (socket.lastChatAt || 0) < SERVER.chatMinGapMs) return;
   socket.lastChatAt = now;
-  broadcast(room, 'CHAT', { id: crypto.randomUUID(), from: socket.playerId, name: socket.settings.name, text });
+  const message = { id: crypto.randomUUID(), from: socket.playerId, name: socket.settings.name, text };
+  if (data.to === undefined || data.to === null) return broadcast(room, 'CHAT', message);
+  const target = [...room.players].find(player => player.playerId === data.to && player.entered && player !== socket);
+  if (!target) return send(socket, 'ERROR', { message: 'That player is no longer in the room.' });
+  const whisper = { ...message, to: target.playerId, toName: target.settings.name };
+  send(target, 'CHAT', whisper);
+  send(socket, 'CHAT', whisper);
 }
 
 function setVoice(socket, data) {

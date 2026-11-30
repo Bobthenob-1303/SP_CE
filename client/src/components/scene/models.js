@@ -73,6 +73,41 @@ export async function loadLibrary() {
 export const saveToLibrary = model => withStore('readwrite', store => store.put(model));
 export const removeFromLibrary = id => withStore('readwrite', store => store.delete(id));
 
+// HULLS
+const hulls = new Map();
+export const modelHull = id => hulls.get(id) || null;
+
+function hullOf(points) {
+  const sorted = points.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const build = list => {
+    const out = [];
+    for (const point of list) {
+      while (out.length >= 2 && cross(out[out.length - 2], out[out.length - 1], point) <= 0) out.pop();
+      out.push(point);
+    }
+    out.pop();
+    return out;
+  };
+  return [...build(sorted), ...build(sorted.reverse())];
+}
+
+function footprintHull(root) {
+  root.updateMatrixWorld(true);
+  const point = new THREE.Vector3();
+  const flat = [];
+  root.traverse(node => {
+    const position = node.isMesh && node.geometry?.attributes?.position;
+    if (!position) return;
+    const step = Math.max(1, Math.floor(position.count / 20000));
+    for (let index = 0; index < position.count; index += step) {
+      point.fromBufferAttribute(position, index).applyMatrix4(node.matrixWorld);
+      flat.push([point.x, point.z]);
+    }
+  });
+  return flat.length >= 3 ? hullOf(flat) : null;
+}
+
 // SHOW
 const scenes = new Map();
 const waiting = new Map();
@@ -86,6 +121,8 @@ export function useModelScene(model) {
     if (!waiting.has(id)) {
       waiting.set(id, parseGlb(base64ToBuffer(model.data)).then(gltf => {
         const ready = normalise(gltf.scene);
+        const hull = footprintHull(ready);
+        if (hull) hulls.set(id, hull);
         scenes.set(id, ready);
         return ready;
       }).catch(() => null));

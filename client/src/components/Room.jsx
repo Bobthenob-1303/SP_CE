@@ -71,7 +71,7 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
   const nameLayer = useRef(null);
   const bubbleLayer = useRef(null);
   const [, setBubbleTick] = useState(0);
-  const bubbles = Object.values((chat || []).filter(message => Date.now() - message.at < CHAT.visibleMs)
+  const bubbles = Object.values((chat || []).filter(message => !message.to && Date.now() - message.at < CHAT.visibleMs)
     .reduce((byPlayer, message) => ({ ...byPlayer, [message.from]: message }), {}));
   useEffect(() => {
     const timers = (chat || []).filter(message => Date.now() - message.at < CHAT.visibleMs)
@@ -305,7 +305,7 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
     {flash > 0 && <div key={flash} className="teleport-flash" />}
     <RoomHeader room={room} isOwner={isOwner} onLeave={onLeave} />
     {peerMenu && players.find(player => player.id === peerMenu.id) && <PeerMenu key={peerMenu.id + peerMenu.x}
-      player={players.find(player => player.id === peerMenu.id)} x={peerMenu.x} y={peerMenu.y} onClose={() => setPeerMenu(null)} />}
+      player={players.find(player => player.id === peerMenu.id)} x={peerMenu.x} y={peerMenu.y} onClose={() => setPeerMenu(null)} onWhisper={(id, text) => onChat(text, id)} />}
     <ChatBox messages={chat || []} myId={myId} onSend={onChat} />
     <VoicePanel voice={voiceState} allowed={space.allowVoiceChat} onToggleVoice={onToggleVoice} onToggleMute={onToggleMute} />
     <ObjectToolbar extra={coarse && !placing ? <TeleportButton on={shiftDown} cooling={cooling} onToggle={() => setShiftDown(value => !value)} /> : null} placing={placing} disabled={!canPlace} onPick={togglePlacing}

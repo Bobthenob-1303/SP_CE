@@ -2205,3 +2205,21 @@ body {
   .catalogue-chip { opacity: 1; pointer-events: auto; }
   .room-toolbar .catalogue-remove { display: block; }
 }
+
+
+/* WHISPER */
+
+.chat-list p.whisper b { text-decoration: underline; }
+.chat-list p.whisper { font-style: italic; }
+.peer-whisper { display: flex; gap: 0.4rem; }
+.peer-whisper input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.4rem;
+  background: #000000;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  font: inherit;
+  outline: none;
+}
+.peer-whisper button { flex: none; }

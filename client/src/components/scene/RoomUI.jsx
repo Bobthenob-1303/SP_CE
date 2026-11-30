@@ -4,10 +4,17 @@ import { degToRad, radToDeg } from './helpers';
 
 // INTERFACE
 export function RoomHeader({ room, isOwner, onLeave }) {
-  return <header className="room-header">
-    <div><strong>SP_CE</strong><span>ROOM: {room.code}</span>{isOwner && <span>· ADMIN</span>}</div>
-    <div><span>{room.playerCount} / {ROOM.maxPlayers} CONNECTED</span><button onClick={onLeave}>{LABELS.leave}</button></div>
-  </header>;
+  const [open, setOpen] = useState(true);
+  const [clicks, setClicks] = useState(0);
+  return <>
+    <header className={`room-header${open ? '' : ' collapsed'}`}>
+      <div><strong>SP_CE</strong><span>ROOM: {room.code}</span>{isOwner && <span>· ADMIN</span>}</div>
+      <div><span>{room.playerCount} / {ROOM.maxPlayers} CONNECTED</span><button onClick={onLeave}>{LABELS.leave}</button></div>
+    </header>
+    <button key={clicks} className={`header-toggle${clicks ? ' pop' : ''}`}
+      onClick={() => { setOpen(value => !value); setClicks(count => count + 1); }}
+      aria-label={open ? 'Hide header' : 'Show header'} aria-expanded={open}>×</button>
+  </>;
 }
 
 function Face({ points, color, shade = 0 }) {

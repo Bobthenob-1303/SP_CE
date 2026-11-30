@@ -16,6 +16,7 @@ export class HopAnimator {
     this.fade = 0;
     this.slime = 0;
     this.slimeMotion = 0;
+    this.pose = false;
     this.splatHold = 0;
     this.slowForm = false;
     this.splatPending = false;
@@ -197,7 +198,7 @@ export class HopAnimator {
 
     if (!this.warp) {
       if (this.effect === 'fade') {
-        const moving = hop !== null || this.flying || this.sinceLanding < HOP.fade.moveLinger;
+        const moving = hop !== null || this.flying || this.pose || this.sinceLanding < HOP.fade.moveLinger;
         this.fade = clamp(this.fade + (moving ? seconds / HOP.fade.invisibleAfter : -seconds / HOP.fade.reappearSeconds), 0, 1);
         this.opacity = 1 - this.fade * (1 - HOP.fade.minOpacity);
       } else {
@@ -207,7 +208,7 @@ export class HopAnimator {
     }
 
     if (this.effect === 'slime') {
-      const moving = hop !== null || this.flying || this.sinceLanding < HOP.slime.linger;
+      const moving = hop !== null || this.flying || this.pose || this.sinceLanding < HOP.slime.linger;
       const before = this.slime;
       this.slimeMotion += ((moving ? 1 : 0) - this.slimeMotion) * (1 - Math.exp(-HOP.slime.motionEase * seconds));
       if (this.splatHold > 0) {
@@ -223,7 +224,7 @@ export class HopAnimator {
 
     if (!this.warp) {
       const hovering = this.effect === 'fly' &&
-        (hop !== null || this.flying || this.sinceLanding < HOP.fly.linger);
+        (hop !== null || this.flying || this.pose || this.sinceLanding < HOP.fly.linger);
       const ease = 1 - Math.exp(-HOP.fly.rise * seconds);
       this.flyLevel += ((hovering ? HOP.fly.height : 0) - this.flyLevel) * ease;
       this.tilt += ((hovering && (hop !== null || this.flying) ? HOP.fly.lean : 0) - this.tilt) * ease;

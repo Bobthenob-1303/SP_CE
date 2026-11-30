@@ -303,4 +303,5 @@ function SetupPage({ room, settings, onSettingsChange, space, isOwner, onSpaceCh
     </main>
   );
 }
+export { AvatarPanel, CharacterPreview };
 export default SetupPage;

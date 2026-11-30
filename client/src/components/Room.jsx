@@ -9,6 +9,7 @@ import { Ground, PlacementGhost, PopoverTracker, SceneLights, SharedObject, Tele
 import { NameTagTracker, OtherPlayers, PlayerController } from './scene/Players';
 import { MoveKeys, Joystick, TeleportButton, useCoarsePointer, ObjectPopover, ObjectToolbar, RoomHeader, VoicePanel } from './scene/RoomUI';
 import { ChatBox, PeerMenu } from './scene/Social';
+import AvatarEditor from './AvatarEditor';
 import { PRESETS, loadPresetBuffer } from './scene/presets';
 import { voice, volumeAt } from '../networking/voice';
 import { BUBBLE, CHAT, RENDER, VOICE } from './scene/config';
@@ -22,7 +23,7 @@ function loadColors() {
 
 // SCENE
 function RoomScene({ bubbleLayer, teleporting, cooling, teleport, onTeleport, onTeleportRequest, nameLayer, objects, models, players, myId, space, active, placing, ghostColor, ghostRotation, panelRef,
-  onActivate, onHover, onDismiss, onUpdateObject, onSpin, onGhostSpin, onPlace, onMove, onPeer }) {
+  onActivate, onHover, onDismiss, onUpdateObject, onSpin, onGhostSpin, onPlace, onMove, onPeer, posing }) {
   const localPlayer = players.find(player => player.id === myId);
   const bounds = useMemo(() => floorBounds(space.floorSize), [space.floorSize]);
   const [dpr, setDpr] = useState(RENDER.startDpr);
@@ -49,13 +50,13 @@ function RoomScene({ bubbleLayer, teleporting, cooling, teleport, onTeleport, on
     <OtherPlayers players={players} myId={myId} gridMovement={space.gridMovement} objects={objects} onSelect={onPeer} />
     {localPlayer?.entered && <PlayerController bounds={bounds} localPlayer={localPlayer} objects={objects}
       collide={space.allowCollision} gridMovement={space.gridMovement} teleport={teleport}
-      onMove={onMove} onTeleport={onTeleport} />}
+      onMove={onMove} onTeleport={onTeleport} posing={posing} />}
   </Canvas>;
 }
 
 // ROOM
 function Room({ room, objects, models, players, myId, ownerId, space, onAddObject, onUploadModel, onDuplicateObject, onUpdateObject,
-  onDeleteObject, onMove, onTeleport, onLeave, error, voice: voiceState, onToggleVoice, onToggleMute, chat, onChat }) {
+  onDeleteObject, onMove, onPose, onAvatar, onTeleport, onLeave, error, voice: voiceState, onToggleVoice, onToggleMute, chat, onChat }) {
   const [peerMenu, setPeerMenu] = useState(null);
   const [activeId, setActiveId] = useState(null);
   const [hoveredId, setHoveredId] = useState(null);
@@ -63,6 +64,7 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
   const [ghostRotation, setGhostRotation] = useState(0);
   const panelRef = useRef(null);
   const [shiftDown, setShiftDown] = useState(false);
+  const [editing, setEditing] = useState(false);
   const coarse = useCoarsePointer();
   const [teleport, setTeleport] = useState(null);
   const [readyAt, setReadyAt] = useState(0);
@@ -222,7 +224,7 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
 
   // TELEPORT TILE
   useEffect(() => {
-    const typing = event => /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName || '');
+    const typing = event => /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName || '') || Boolean(document.querySelector('.avatar-editor'));
     const down = event => { if (event.key === 'Shift' && !typing(event)) setShiftDown(true); };
     const up = event => { if (event.key === 'Shift') setShiftDown(false); };
     const off = () => setShiftDown(false);
@@ -236,6 +238,7 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
     };
   }, []);
   const teleporting = shiftDown && !placing;
+  useEffect(() => { onPose?.(teleporting); return () => onPose?.(false); }, [teleporting]);
 
   // VOICE
   useEffect(() => { voice.sync(players, myId, space.allowVoiceChat); }, [players, myId, space.allowVoiceChat, voiceState.on]);
@@ -286,6 +289,7 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
       onUpdateObject={stableUpdate} onSpin={stableSpin} onGhostSpin={spinGhost}
       teleporting={teleporting} cooling={cooling} teleport={teleport} onTeleport={onTeleport}
       onTeleportRequest={requestTeleport}
+      posing={teleporting}
       onPlace={place} onMove={onMove} onPeer={placing || shiftDown ? undefined : (id, x, y) => setPeerMenu({ id, x, y })} />
     <div className="name-layer" ref={nameLayer}>
       {players.filter(player => player.entered).map(player => (
@@ -306,7 +310,10 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
     <RoomHeader room={room} isOwner={isOwner} onLeave={onLeave} />
     {peerMenu && players.find(player => player.id === peerMenu.id) && <PeerMenu key={peerMenu.id + peerMenu.x}
       player={players.find(player => player.id === peerMenu.id)} x={peerMenu.x} y={peerMenu.y} onClose={() => setPeerMenu(null)} onWhisper={(id, text) => onChat(text, id)} />}
-    <ChatBox messages={chat || []} myId={myId} onSend={onChat} />
+    <ChatBox messages={chat || []} myId={myId} onSend={onChat} open={editing}
+      onCustomise={() => { window.dispatchEvent(new Event('blur')); setEditing(value => !value); }}
+      editor={editing && <AvatarEditor initial={players.find(player => player.id === myId)?.settings || {}}
+        onCancel={() => setEditing(false)} onConfirm={draft => { onAvatar(draft); setEditing(false); }} />} />
     <VoicePanel voice={voiceState} allowed={space.allowVoiceChat} onToggleVoice={onToggleVoice} onToggleMute={onToggleMute} />
     <ObjectToolbar extra={coarse && !placing ? <TeleportButton on={shiftDown} cooling={cooling} onToggle={() => setShiftDown(value => !value)} /> : null} placing={placing} disabled={!canPlace} onPick={togglePlacing}
       items={[...CATALOGUE.items, ...PRESETS.map(item => ({ shape: 'model', id: item.id, label: item.name, preset: true })),

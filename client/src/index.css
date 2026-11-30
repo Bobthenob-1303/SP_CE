@@ -2226,3 +2226,83 @@ body {
 
 /* WHISPER BUBBLE */
 .chat-bubble.is-whisper > span { background: #000000; color: #ffffff; border-color: #ffffff; box-shadow: 3px 3px 0 #000000; font-style: italic; }
+
+/* CUSTOMISE DOCK */
+.dock-stack {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(1rem + 12rem + 0.5rem);
+  z-index: 60;
+  width: min(22rem, calc(100vw - 2rem));
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.customise-dock {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.7rem;
+  background: #000000;
+  color: #ffffff;
+  border: 3px solid #ffffff;
+  box-shadow: 4px 4px 0 #666666;
+  font: inherit;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.customise-dock:hover { background: #ffffff; color: #000000; }
+.customise-dock svg { display: block; transition: transform 0.2s ease; }
+.customise-dock.is-open svg { transform: rotate(180deg); }
+
+/* AVATAR EDITOR (opens as a tab above the dock) */
+.avatar-editor.setup-page {
+  position: relative;
+  inset: auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: calc(100vh - 24rem);
+  overflow-y: auto;
+  background: #000000;
+  color: #ffffff;
+  border: 3px solid #ffffff;
+  box-shadow: 4px 4px 0 #666666;
+  font-size: 0.7rem;
+}
+.avatar-editor .setup-preview { flex: none; height: 9rem; min-height: 0; }
+.avatar-editor .setup-menu {
+  flex: none;
+  padding: 0.7rem;
+  gap: 0.6rem;
+  border-left: 0;
+  justify-content: flex-start;
+}
+.avatar-editor .setup-panel { gap: 0.6rem; }
+.avatar-editor .setup-setting { gap: 0.3rem; font-size: 0.7rem; }
+.avatar-editor .setup-help { font-size: 0.6rem; }
+.avatar-editor .setup-actions { gap: 0.5rem; }
+.avatar-editor .setup-actions button { flex: 1; padding: 0.5rem 0.4rem; font-size: 0.65rem; }
+.avatar-editor .effect-button { font-size: 0.6rem; padding: 0.4rem 0; }
+.editor-parts { display: flex; flex-direction: column; gap: 0.4rem; }
+.editor-part {
+  display: grid;
+  grid-template-columns: 3rem 1.6rem 1fr 1.6rem 2.2rem;
+  align-items: center;
+  gap: 0.35rem;
+}
+.editor-part-name { font-size: 0.65rem; letter-spacing: 0.08em; }
+.editor-part-shape { text-align: center; font-size: 0.6rem; letter-spacing: 0.04em; }
+.editor-part input[type="color"] { width: 100%; height: 1.6rem; padding: 0; border: 2px solid #ffffff; background: #000000; cursor: pointer; }
+.avatar-editor .editor-part button { padding: 0.15rem 0; }
+
+@media (max-width: 600px) {
+  .dock-stack { left: 0.5rem; right: 0.5rem; width: auto; bottom: 6.7rem; }
+  .avatar-editor.setup-page { max-height: calc(100vh - 15rem); }
+  .voice-panel { bottom: 8.6rem; }
+  .room-toolbar { bottom: 11.8rem; }
+  .joystick { bottom: 9.2rem; }
+}

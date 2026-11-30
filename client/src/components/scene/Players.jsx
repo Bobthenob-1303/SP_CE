@@ -69,7 +69,7 @@ const avatarRoots = new Map();
 
 const isHead = event => /^part-(head|hat)$/.test(event.object?.name || '');
 
-function AvatarRig({ rig, scale, appearance, playerId, onSelect }) {
+function AvatarRig({ rig, scale, appearance, playerId, onSelect, slimy }) {
   useLayoutEffect(() => {
     avatarRoots.set(playerId, { root: rig.root, scale, rig });
     return () => { avatarRoots.delete(playerId); };
@@ -88,7 +88,7 @@ function AvatarRig({ rig, scale, appearance, playerId, onSelect }) {
       <group ref={rig.squash}>
         <group position={[0, PLAYER.rootHeight * scale, 0]}>
           <group scale={PLAYER.baseScale * scale}>
-            <Slimy appearance={appearance} meltRef={rig.melt} blobRef={rig.blob}><Character appearance={appearance} /></Slimy>
+            <Slimy appearance={appearance} meltRef={rig.melt} blobRef={rig.blob} enabled={slimy}><Character appearance={appearance} /></Slimy>
           </group>
         </group>
       </group>
@@ -178,7 +178,7 @@ function GhostAvatar({ rig, scale, appearance }) {
 }
 
 // LOCAL
-export function PlayerController({ bounds, localPlayer, objects, collide, gridMovement, teleport, onMove, onTeleport }) {
+export function PlayerController({ bounds, localPlayer, objects, collide, gridMovement, teleport, onMove, onTeleport, posing }) {
   const rig = useAvatarRig();
   const startX = localPlayer?.position?.[0] || 0;
   const startZ = localPlayer?.position?.[2] || 0;
@@ -201,6 +201,7 @@ export function PlayerController({ bounds, localPlayer, objects, collide, gridMo
   const avatarScale = localPlayer?.settings?.avatarScale || 1;
   const appearance = localPlayer?.settings?.appearance;
   animator.effect = localPlayer?.settings?.moveEffect || 'squash';
+  animator.pose = Boolean(posing);
   const drops = useSlimeDrops(appearance, avatarScale);
   const radius = COLLISION.playerRadius * avatarScale;
 
@@ -240,7 +241,7 @@ export function PlayerController({ bounds, localPlayer, objects, collide, gridMo
   // KEYBOARD
   useEffect(() => {
     function onKeyDown(event) {
-      if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName || '')) return;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName || '') || document.querySelector('.avatar-editor')) return;
       const key = event.key.toLowerCase();
       if (!DIRECTIONS[key]) return;
       event.preventDefault();
@@ -401,19 +402,20 @@ export function PlayerController({ bounds, localPlayer, objects, collide, gridMo
   });
 
   return <>
-    <AvatarRig rig={rig} scale={avatarScale} appearance={appearance} playerId={localPlayer.id} />
-    {drops.node}
+    <AvatarRig rig={rig} scale={avatarScale} appearance={appearance} playerId={localPlayer.id} slimy={animator.effect === 'slime'} />
+    {animator.effect === 'slime' && drops.node}
     {animator.effect === 'fade' && trail.rigs.map((ghost, index) => <GhostAvatar key={index} rig={ghost} scale={avatarScale} appearance={appearance} />)}
   </>;
 }
 
 // REMOTE
-function RemotePlayer({ playerId, position, speed, scale, appearance, gridMovement, moveEffect, objects, onSelect }) {
+function RemotePlayer({ playerId, position, speed, scale, appearance, gridMovement, moveEffect, posing, objects, onSelect }) {
   const rig = useAvatarRig();
   const trail = useTrail();
   const movingNow = useRef(false);
   const [animator] = useState(() => new HopAnimator(position[0], position[2]));
   animator.effect = moveEffect || 'squash';
+  animator.pose = Boolean(posing);
   const drops = useSlimeDrops(appearance, scale);
   const ground = useRef(0);
   const talkOf = useTalk();
@@ -505,8 +507,8 @@ function RemotePlayer({ playerId, position, speed, scale, appearance, gridMoveme
   });
 
   return <>
-    <AvatarRig rig={rig} scale={scale} appearance={appearance} playerId={playerId} onSelect={onSelect} />
-    {drops.node}
+    <AvatarRig rig={rig} scale={scale} appearance={appearance} playerId={playerId} onSelect={onSelect} slimy={animator.effect === 'slime'} />
+    {animator.effect === 'slime' && drops.node}
     {animator.effect === 'fade' && trail.rigs.map((ghost, index) => <GhostAvatar key={index} rig={ghost} scale={scale} appearance={appearance} />)}
   </>;
 }
@@ -515,7 +517,7 @@ export function OtherPlayers({ players, myId, gridMovement, objects, onSelect })
   return players.filter(player => player.id !== myId && player.entered).map(player => (
     <RemotePlayer key={player.id} playerId={player.id} position={player.position} gridMovement={gridMovement}
       speed={player.settings?.speed || 4} scale={player.settings?.avatarScale || 1}
-      appearance={player.settings?.appearance} moveEffect={player.settings?.moveEffect} objects={objects} onSelect={onSelect} />
+      appearance={player.settings?.appearance} moveEffect={player.settings?.moveEffect} posing={player.posing} objects={objects} onSelect={onSelect} />
   ));
 }
 

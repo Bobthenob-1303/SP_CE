@@ -5,7 +5,7 @@ const http = require('node:http');
 // VARIABLES
 const SERVER = {
   port: Number(process.env.PORT) || 3000,
-  version: 7,
+  version: 8,
   maxPlayers: 4,
   codeLength: 6,
   alphabet: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
@@ -185,6 +185,7 @@ function publicPlayers(room) {
     entered: socket.entered,
     settings: socket.settings,
     voice: socket.voice || { on: false, muted: false },
+    posing: Boolean(socket.posing),
   }));
 }
 
@@ -260,6 +261,21 @@ function updateSettings(socket, data) {
   roomUpdate(room);
 }
 
+// Changes an entered player's avatar and respawns them at the center of the map
+function updateAvatar(socket, data) {
+  const room = getRoom(socket);
+  if (!room || !socket.entered) return;
+  if (!finiteNumber(data.speed, PLAYER.minSpeed, PLAYER.maxSpeed) ||
+      !finiteNumber(data.avatarScale, PLAYER.minScale, PLAYER.maxScale)) return;
+  socket.settings = { ...socket.settings, speed: data.speed, avatarScale: data.avatarScale,
+    appearance: cleanAppearance(data.appearance),
+    moveEffect: PLAYER.moveEffects.includes(data.moveEffect) ? data.moveEffect : socket.settings.moveEffect };
+  socket.position = [0, 0, 0];
+  socket.lastMoveAt = Date.now();
+  roomUpdate(room);
+  broadcast(room, 'PLAYER_MOVED', { playerId: socket.playerId, position: socket.position });
+}
+
 function enterRoom(socket) {
   const room = getRoom(socket);
   if (!room) return;
@@ -326,6 +342,13 @@ function relayVoiceSignal(socket, data) {
   if (typeof data.to !== 'string' || !data.signal || typeof data.signal !== 'object') return;
   const target = [...room.players].find(player => player.playerId === data.to && player.entered && player.voice?.on);
   if (target) send(target, 'VOICE_SIGNAL', { from: socket.playerId, signal: data.signal });
+}
+
+function setPose(socket, data) {
+  const room = getRoom(socket);
+  if (!room || !socket.entered) return;
+  socket.posing = data.on === true;
+  broadcast(room, 'PLAYER_POSE', { playerId: socket.playerId, on: socket.posing });
 }
 
 function movePlayer(socket, data) {
@@ -618,8 +641,10 @@ function handleMessage(socket, data) {
     case 'SET_PLAYER_SETTINGS': return updateSettings(socket, data);
     case 'SET_SPACE_SETTINGS': return updateSpace(socket, data);
     case 'ENTER_ROOM': return enterRoom(socket);
+    case 'UPDATE_AVATAR': return updateAvatar(socket, data);
     case 'PLAYER_MOVE': return movePlayer(socket, data);
     case 'PLAYER_TELEPORT': return teleportPlayer(socket, data);
+    case 'PLAYER_POSE': return setPose(socket, data);
     case 'CHAT': return chatMessage(socket, data);
     case 'SET_VOICE': return setVoice(socket, data);
     case 'VOICE_SIGNAL': return relayVoiceSignal(socket, data);

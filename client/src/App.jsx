@@ -33,7 +33,7 @@ const SPACE_DEFAULTS = {
   guestsCanPlace: true, guestsCanDelete: true, snapToGrid: true, gridMovement: true, showGrid: true,
   brightness: 1, teleportCooldown: 5,
 };
-const SERVER_VERSION = 7;
+const SERVER_VERSION = 8;
 const OUTDATED_SERVER = 'SERVER IS OUT OF DATE. STOP IT AND RUN node server.js AGAIN (NAMES, TELEPORT AND MOVE EFFECTS NEED THE NEW SERVER).';
 
 // PROFILE
@@ -229,6 +229,10 @@ function App() {
           setPlayers(current => current.map(player => player.id === message.playerId
             ? { ...player, position: message.position } : player));
           break;
+        case 'PLAYER_POSE':
+          setPlayers(current => current.map(player => player.id === message.playerId
+            ? { ...player, posing: message.on } : player));
+          break;
         case 'MODEL_ADDED':
           setModels(current => new Map(current).set(message.model.id, message.model));
           break;
@@ -348,6 +352,14 @@ function App() {
     setSettings(next);
     saveProfile({ speed: next.speed, avatarScale: next.avatarScale, appearance: next.appearance, name: next.name, moveEffect: next.moveEffect });
   }
+  function applyAvatar(draft) {
+    const next = { ...settingsRef.current, speed: draft.speed, avatarScale: draft.avatarScale,
+      appearance: draft.appearance, moveEffect: draft.moveEffect };
+    settingsRef.current = next;
+    setSettings(next);
+    saveProfile({ speed: next.speed, avatarScale: next.avatarScale, appearance: next.appearance, name: next.name, moveEffect: next.moveEffect });
+    sendMessage(socketRef.current, 'UPDATE_AVATAR', next);
+  }
   function openCustomise({ x, y }) {
     if (transitioningRef.current || pageRef.current !== 'home') return;
     transitioningRef.current = true;
@@ -376,6 +388,7 @@ function App() {
   function updateObject(id, changes) { setError(''); sendMessage(socketRef.current, 'UPDATE_OBJECT', { id, ...changes }); }
   function deleteObject(id) { setError(''); sendMessage(socketRef.current, 'DELETE_OBJECT', { id }); }
   function teleportPlayer(position) { sendMessage(socketRef.current, 'PLAYER_TELEPORT', { position }); }
+  function setPose(on) { sendMessage(socketRef.current, 'PLAYER_POSE', { on }); }
   function movePlayer(position) { sendMessage(socketRef.current, 'PLAYER_MOVE', { position }); }
 
   // MAIN RENDER
@@ -398,7 +411,7 @@ function App() {
     {page === 'room' && room && <RoomPage room={room} objects={objects} models={models} onUploadModel={uploadModel} onDuplicateObject={duplicateObject}
       players={players} myId={myId} ownerId={ownerId} space={space} onAddObject={addObject}
       onUpdateObject={updateObject} onDeleteObject={deleteObject}
-      onMove={movePlayer} onTeleport={teleportPlayer} onLeave={leaveRoom} error={error}
+      onMove={movePlayer} onPose={setPose} onAvatar={applyAvatar} onTeleport={teleportPlayer} onLeave={leaveRoom} error={error}
       voice={voiceUi} onToggleVoice={toggleVoice} onToggleMute={toggleMute} chat={chat} onChat={sendChat} />}
     {outdated && page !== 'home' && <OutdatedNotice />}
     {updateReady && page !== 'home' && <UpdateNotice />}

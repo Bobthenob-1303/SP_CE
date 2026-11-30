@@ -2,7 +2,7 @@
 
 // WORLD
 export const ROOM = {
-  maxPlayers: 4,
+  maxPlayers: 16,
   gridContrast: 0.12,
   lightIntensity: 2.2,
   keyLightIntensity: 2.5,

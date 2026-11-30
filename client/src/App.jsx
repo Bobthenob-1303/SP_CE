@@ -33,7 +33,7 @@ const SPACE_DEFAULTS = {
   guestsCanPlace: true, guestsCanDelete: true, snapToGrid: true, gridMovement: true, showGrid: true,
   brightness: 1, teleportCooldown: 5, infiniteVoid: false,
 };
-const SERVER_VERSION = 10;
+const SERVER_VERSION = 11;
 const OUTDATED_SERVER = 'SERVER IS OUT OF DATE. STOP IT AND RUN node server.js AGAIN (NAMES, TELEPORT AND MOVE EFFECTS NEED THE NEW SERVER).';
 
 // PROFILE

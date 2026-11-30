@@ -5,8 +5,8 @@ const http = require('node:http');
 // VARIABLES
 const SERVER = {
   port: Number(process.env.PORT) || 3000,
-  version: 10,
-  maxPlayers: 4,
+  version: 11,
+  maxPlayers: 16,
   codeLength: 6,
   alphabet: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
   maxObjects: 100,
@@ -26,7 +26,8 @@ const PLAYER = {
   defaultScale: 1,
   maxMoveDistancePerSecond: 11,
   movementAllowance: 1.5,
-  startPositions: [[-2, 0, 0], [2, 0, 0], [0, 0, -2], [0, 0, 2]],
+  startPositions: [[-2, 0, 0], [2, 0, 0], [0, 0, -2], [0, 0, 2], [-2, 0, -2], [2, 0, -2], [-2, 0, 2], [2, 0, 2],
+    [-4, 0, 0], [4, 0, 0], [0, 0, -4], [0, 0, 4], [-4, 0, -4], [4, 0, -4], [-4, 0, 4], [4, 0, 4]],
   minTeleportGapMs: 100,
   moveEffects: ['squash', 'fade', 'fly', 'slime'],
   defaultMoveEffect: 'squash',

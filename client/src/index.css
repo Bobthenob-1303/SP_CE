@@ -2116,47 +2116,52 @@ body {
 /* TOUCH CONTROLS */
 
 .shared-room canvas { touch-action: none; }
-.touch-pad {
+.joystick {
   position: absolute;
-  left: 0.9rem;
-  bottom: 5.4rem;
+  left: 1.2rem;
+  bottom: 13rem;
   z-index: var(--room-ui-layer);
-  display: grid;
-  grid-template-columns: repeat(3, 3.4rem);
-  grid-template-rows: repeat(2, 3.4rem);
-  gap: 0.4rem;
+  width: 7.5rem;
+  height: 7.5rem;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.75);
+  box-shadow: 4px 4px 0 #777777;
+  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
-.touch-pad button, .touch-teleport {
+.joystick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3.2rem;
+  height: 3.2rem;
+  margin: -1.6rem 0 0 -1.6rem;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid #000000;
+  pointer-events: none;
+}
+.touch-teleport {
   background: #000000;
   color: #ffffff;
   border: 2px solid #ffffff;
   box-shadow: 3px 3px 0 #777777;
   font-family: inherit;
-  font-size: 1.2rem;
-  touch-action: none;
-  -webkit-touch-callout: none;
-  -webkit-tap-highlight-color: transparent;
-}
-.touch-pad button:active, .touch-teleport.is-on { background: #ffffff; color: #000000; }
-.touch-pad .pad-up { grid-column: 2; grid-row: 1; }
-.touch-pad .pad-left { grid-column: 1; grid-row: 2; }
-.touch-pad .pad-down { grid-column: 2; grid-row: 2; }
-.touch-pad .pad-right { grid-column: 3; grid-row: 2; }
-.touch-teleport {
-  position: absolute;
-  right: 0.9rem;
-  bottom: 5.4rem;
-  z-index: var(--room-ui-layer);
-  padding: 0.9rem 1rem;
   font-size: 0.8rem;
   letter-spacing: 0.08em;
+  padding: 0.7rem 1rem;
+  -webkit-tap-highlight-color: transparent;
 }
+.touch-teleport.is-on { background: #ffffff; color: #000000; }
 .touch-teleport.is-cooling { opacity: 0.5; }
 
 @media (max-width: 600px) {
   .room-header { font-size: calc(var(--room-ui-font-size) * 1.2); }
-  .touch-pad, .touch-teleport { bottom: 8.6rem; }
-  .chat:not(.expanded) { top: 7rem; bottom: auto; right: 0.5rem; height: 8rem; width: min(16rem, calc(100vw - 1rem)); }
+  .chat:not(.expanded) { left: 0.5rem; right: 0.5rem; bottom: 0.5rem; top: auto; width: auto; height: 5.8rem; }
+  .voice-panel { bottom: 6.8rem; }
+  .room-toolbar { bottom: 10rem; }
+  .joystick { bottom: 15.5rem; }
 }

@@ -7,7 +7,7 @@ import { bufferToBase64, loadLibrary, readModelFile, removeFromLibrary, saveToLi
 import { degToRad, floorBounds } from './scene/helpers';
 import { Ground, PlacementGhost, PopoverTracker, SceneLights, SharedObject, TeleportMarker } from './scene/World';
 import { NameTagTracker, OtherPlayers, PlayerController } from './scene/Players';
-import { MoveKeys, TouchControls, useCoarsePointer, ObjectPopover, ObjectToolbar, RoomHeader, VoicePanel } from './scene/RoomUI';
+import { MoveKeys, Joystick, TeleportButton, useCoarsePointer, ObjectPopover, ObjectToolbar, RoomHeader, VoicePanel } from './scene/RoomUI';
 import { ChatBox, PeerMenu } from './scene/Social';
 import { PRESETS, loadPresetBuffer } from './scene/presets';
 import { voice, volumeAt } from '../networking/voice';
@@ -293,7 +293,7 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
       player={players.find(player => player.id === peerMenu.id)} x={peerMenu.x} y={peerMenu.y} onClose={() => setPeerMenu(null)} />}
     <ChatBox messages={chat || []} myId={myId} onSend={onChat} />
     <VoicePanel voice={voiceState} allowed={space.allowVoiceChat} onToggleVoice={onToggleVoice} onToggleMute={onToggleMute} />
-    <ObjectToolbar placing={placing} disabled={!canPlace} onPick={togglePlacing}
+    <ObjectToolbar extra={coarse && !placing ? <TeleportButton on={shiftDown} cooling={cooling} onToggle={() => setShiftDown(value => !value)} /> : null} placing={placing} disabled={!canPlace} onPick={togglePlacing}
       items={[...CATALOGUE.items, ...PRESETS.map(item => ({ shape: 'model', id: item.id, label: item.name, preset: true })),
         ...library.map(item => ({ shape: 'model', id: item.id, label: item.name }))]}
       colors={Object.fromEntries(CATALOGUE.items.map(item => [item.shape, colorOf(item.shape)]))}
@@ -303,7 +303,7 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
       onUpdate={onUpdateObject} onDuplicate={onDuplicateObject}
       onDelete={id => { onDeleteObject(id); setActiveId(null); }} />}
     <div className={`room-activity${error || hint ? '' : ' has-keys'}`}>{error || hint || (coarse ? null : <MoveKeys shiftDown={shiftDown} readyAt={readyAt} cooldownTotal={space.teleportCooldown} />)}</div>
-    {coarse && !placing && <TouchControls teleportOn={shiftDown} cooling={cooling} onToggleTeleport={() => setShiftDown(value => !value)} />}
+    {coarse && <Joystick />}
   </main>;
 }
 export default Room;

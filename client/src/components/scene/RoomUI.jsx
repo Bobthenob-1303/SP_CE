@@ -66,7 +66,7 @@ function ObjectIcon({ shape, color }) {
   return <svg viewBox="0 0 64 64" className="catalogue-icon" aria-hidden="true">{ICONS[shape](color)}</svg>;
 }
 
-export function ObjectToolbar({ placing, disabled, items, colors, onColor, onPick, onUpload, onRemove }) {
+export function ObjectToolbar({ placing, disabled, items, colors, onColor, onPick, onUpload, onRemove, extra }) {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState('');
   const root = useRef(null);
@@ -133,6 +133,7 @@ export function ObjectToolbar({ placing, disabled, items, colors, onColor, onPic
     <button type="button" data-aberrate disabled={disabled} aria-expanded={open}
       className={open || placing ? 'is-active' : ''}
       onClick={() => setOpen(value => !value)}>{LABELS.addObject}</button>
+    {extra}
   </div>;
 }
 
@@ -165,34 +166,50 @@ export function useCoarsePointer() {
   return coarse;
 }
 
-const PAD = [['w', '▲', 'pad-up'], ['a', '◀', 'pad-left'], ['s', '▼', 'pad-down'], ['d', '▶', 'pad-right']];
 function sendKey(type, key) { window.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true })); }
 
-export function TouchControls({ teleportOn, cooling, onToggleTeleport }) {
-  const pressed = useRef(new Set());
-  useEffect(() => () => { pressed.current.forEach(key => sendKey('keyup', key)); pressed.current.clear(); }, []);
-  function press(event, key) {
-    event.preventDefault();
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-    pressed.current.add(key);
-    sendKey('keydown', key);
+export function Joystick() {
+  const base = useRef(null);
+  const knob = useRef(null);
+  const down = useRef(new Set());
+  const active = useRef(null);
+  function setKeys(next) {
+    down.current.forEach(key => { if (!next.has(key)) sendKey('keyup', key); });
+    next.forEach(key => { if (!down.current.has(key)) sendKey('keydown', key); });
+    down.current = next;
   }
-  function release(key) {
-    if (!pressed.current.delete(key)) return;
-    sendKey('keyup', key);
+  function drag(event) {
+    const rect = base.current.getBoundingClientRect();
+    const radius = rect.width / 2;
+    let dx = event.clientX - (rect.left + radius);
+    let dy = event.clientY - (rect.top + radius);
+    const length = Math.hypot(dx, dy);
+    if (length > radius) { dx = (dx / length) * radius; dy = (dy / length) * radius; }
+    knob.current.style.transform = `translate(${dx}px, ${dy}px)`;
+    const next = new Set();
+    if (dx > radius * 0.35) next.add('d'); else if (dx < -radius * 0.35) next.add('a');
+    if (dy > radius * 0.35) next.add('s'); else if (dy < -radius * 0.35) next.add('w');
+    setKeys(next);
   }
-  return <>
-    <div className="touch-pad" role="group" aria-label="Move">
-      {PAD.map(([key, label, className]) => (
-        <button key={key} type="button" className={className} aria-label={`Move ${key}`}
-          onPointerDown={event => press(event, key)} onPointerUp={() => release(key)}
-          onPointerCancel={() => release(key)} onLostPointerCapture={() => release(key)}
-          onContextMenu={event => event.preventDefault()}>{label}</button>
-      ))}
-    </div>
-    <button type="button" className={`touch-teleport${teleportOn ? ' is-on' : ''}${cooling ? ' is-cooling' : ''}`}
-      onClick={onToggleTeleport}>{teleportOn ? 'TAP FLOOR' : 'TELEPORT'}</button>
-  </>;
+  function stop(event) {
+    if (active.current !== event.pointerId) return;
+    active.current = null;
+    knob.current.style.transform = '';
+    setKeys(new Set());
+  }
+  useEffect(() => () => setKeys(new Set()), []);
+  return <div className="joystick" ref={base} role="group" aria-label="Move"
+    onPointerDown={event => { event.preventDefault(); active.current = event.pointerId; event.currentTarget.setPointerCapture?.(event.pointerId); drag(event); }}
+    onPointerMove={event => { if (active.current === event.pointerId) drag(event); }}
+    onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop}
+    onContextMenu={event => event.preventDefault()}>
+    <div className="joystick-knob" ref={knob} />
+  </div>;
+}
+
+export function TeleportButton({ on, cooling, onToggle }) {
+  return <button type="button" className={`touch-teleport${on ? ' is-on' : ''}${cooling ? ' is-cooling' : ''}`}
+    onClick={onToggle}>{on ? 'TAP FLOOR' : 'TELEPORT'}</button>;
 }
 
 export function MoveKeys({ shiftDown, readyAt = 0, cooldownTotal = 0 }) {

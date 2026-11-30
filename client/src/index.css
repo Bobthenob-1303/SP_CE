@@ -1859,3 +1859,11 @@ body {
   text-align: center;
   pointer-events: none;
 }
+
+/* UPDATE NOTICE */
+
+.update-notice {
+  font: inherit;
+  cursor: pointer;
+  bottom: 4.5rem;
+}

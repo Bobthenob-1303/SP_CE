@@ -8,6 +8,7 @@ import { DEFAULT_APPEARANCE, MOVE_EFFECTS, normalizeAppearance } from './compone
 import Room from './components/Room';
 import { connectSocket, sendMessage } from './networking/socket';
 import { voice } from './networking/voice';
+import { startUpdateCheck } from './updateCheck';
 
 // VARIABLES
 const BUTTONS = { create: 'Create Room', join: 'Join Room', back: 'Back' };
@@ -91,6 +92,7 @@ function JoinMenu({ onJoin, onBack }) {
 }
 
 // PAGES
+function UpdateNotice() { return <button className="error-message update-notice" onClick={() => window.location.reload()}>NEW VERSION READY — CLICK TO UPDATE</button>; }
 function OutdatedNotice() { return <div className="error-message">{OUTDATED_SERVER}</div>; }
 function HomePage({ status, error, avatarScale, appearance, onCustomise, onCreate, onJoin, showJoin, onJoinCode, onBack }) {
   return <main className="app">
@@ -125,6 +127,7 @@ function App() {
   const [models, setModels] = useState(() => new Map());
   const [settings, setSettings] = useState(loadProfile);
   const [outdated, setOutdated] = useState(false);
+  const [updateReady, setUpdateReady] = useState(false);
   const [space, setSpace] = useState({ ...SPACE_DEFAULTS });
   const [ownerId, setOwnerId] = useState(null);
   const [showJoin, setShowJoin] = useState(false);
@@ -285,6 +288,10 @@ function App() {
     setVoiceUi(current => ({ ...current, muted }));
     sendMessage(socketRef.current, 'SET_VOICE', { on: true, muted });
   }
+  useEffect(() => startUpdateCheck(() => setUpdateReady(true)), []);
+  useEffect(() => {
+    if (updateReady && page === 'home') window.location.reload();
+  }, [updateReady, page]);
   useEffect(() => {
     if (!space.allowVoiceChat && voiceUi.on) stopVoice();
   }, [space.allowVoiceChat]);
@@ -373,6 +380,7 @@ function App() {
       onMove={movePlayer} onTeleport={teleportPlayer} onLeave={leaveRoom} error={error}
       voice={voiceUi} onToggleVoice={toggleVoice} onToggleMute={toggleMute} />}
     {outdated && page !== 'home' && <OutdatedNotice />}
+    {updateReady && page !== 'home' && <UpdateNotice />}
     <WhiteTransition visible={fade} />
   </>;
 }

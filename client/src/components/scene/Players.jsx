@@ -529,7 +529,7 @@ export function OtherPlayers({ players, myId, gridMovement, objects, onSelect })
   ));
 }
 
-export function NameTagTracker({ layer, lift = 0, bubble = false }) {
+export function NameTagTracker({ layer, lift = 0, bubble = false, feet = false }) {
   const point = useRef(new THREE.Vector3());
   useFrame(({ camera, size }) => {
     const container = layer.current;
@@ -538,12 +538,13 @@ export function NameTagTracker({ layer, lift = 0, bubble = false }) {
       const avatar = avatarRoots.get(tag.dataset.id);
       if (!avatar?.root.current) { tag.style.visibility = 'hidden'; continue; }
       const { position } = avatar.root.current;
-      point.current.set(position.x, position.y + PLAYER.nameTagHeight * avatar.scale * (1 - HOP.slime.tagDrop * (avatar.rig.slime || 0)), position.z).project(camera);
+      if (feet) point.current.set(position.x, position.y, position.z).project(camera);
+      else point.current.set(position.x, position.y + PLAYER.nameTagHeight * avatar.scale * (1 - HOP.slime.tagDrop * (avatar.rig.slime || 0)), position.z).project(camera);
       const x = (point.current.x * 0.5 + 0.5) * size.width;
       const y = (-point.current.y * 0.5 + 0.5) * size.height;
-      tag.style.transform = `translate(${x}px, ${y - lift}px) translate(-50%, -100%)`;
+      tag.style.transform = `translate(${x}px, ${y - lift}px) translate(-50%, ${feet ? '0.6rem' : '-100%'})`;
       tag.style.visibility = point.current.z < 1 ? 'visible' : 'hidden';
-      if (bubble) continue;
+      if (bubble || feet) continue;
       tag.style.opacity = avatar.rig.opacity;
       tag.classList.toggle('is-speaking', voice.level(tag.dataset.id) > VOICE.talkThreshold);
     }

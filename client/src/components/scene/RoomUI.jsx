@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CATALOGUE, LABELS, MODELS, OBJECT, ROOM } from './config';
 import { degToRad, radToDeg } from './helpers';
 
@@ -69,33 +69,14 @@ function ObjectIcon({ shape, color }) {
 // Admin-only: a small + in its own box beside the ADD OBJECT box, opening a tab with the Infinite Void switch
 export function VoidMenu({ on, onToggle }) {
   const [open, setOpen] = useState(false);
-  const [place, setPlace] = useState(null);
   const root = useRef(null);
-  useLayoutEffect(() => {
-    const bar = document.querySelector('.room-toolbar');
-    if (!bar) return undefined;
-    const gap = 10;
-    const update = () => {
-      const box = bar.getBoundingClientRect();
-      const bottom = window.innerHeight - box.bottom;
-      // beside the toolbar on its right, or on its left when there is no room on the right (phones)
-      if (window.innerWidth - box.right < 64) setPlace({ right: window.innerWidth - box.left + gap, bottom, height: box.height });
-      else setPlace({ left: box.right + gap, bottom, height: box.height });
-    };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(bar);
-    window.addEventListener('resize', update);
-    return () => { observer.disconnect(); window.removeEventListener('resize', update); };
-  }, []);
   useEffect(() => {
     if (!open) return undefined;
     const onDown = event => { if (!root.current?.contains(event.target)) setOpen(false); };
     window.addEventListener('pointerdown', onDown);
     return () => window.removeEventListener('pointerdown', onDown);
   }, [open]);
-  if (!place) return null;
-  return <div className="void-box" ref={root} style={place}>
+  return <div className="void-box" ref={root}>
     {open && <div className="void-tab">
       <button type="button" data-aberrate className={on ? 'is-active' : ''}
         onClick={() => { onToggle(!on); setOpen(false); }}>INFINITE VOID: {on ? 'ON' : 'OFF'}</button>
@@ -105,7 +86,7 @@ export function VoidMenu({ on, onToggle }) {
   </div>;
 }
 
-export function ObjectToolbar({ placing, disabled, items, colors, onColor, onPick, onUpload, onRemove, extra }) {
+export function ObjectToolbar({ placing, disabled, items, colors, onColor, onPick, onUpload, onRemove }) {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState('');
   const root = useRef(null);
@@ -172,7 +153,6 @@ export function ObjectToolbar({ placing, disabled, items, colors, onColor, onPic
     <button type="button" data-aberrate disabled={disabled} aria-expanded={open}
       className={open || placing ? 'is-active' : ''}
       onClick={() => setOpen(value => !value)}>{LABELS.addObject}</button>
-    {extra}
   </div>;
 }
 
@@ -247,8 +227,8 @@ export function Joystick() {
 }
 
 export function TeleportButton({ on, cooling, onToggle }) {
-  return <button type="button" className={`touch-teleport${on ? ' is-on' : ''}${cooling ? ' is-cooling' : ''}`}
-    onClick={onToggle}>{on ? 'TAP FLOOR' : 'TELEPORT'}</button>;
+  return <div className="void-box teleport-box"><button type="button" className={`touch-teleport${on ? ' is-on' : ''}${cooling ? ' is-cooling' : ''}`}
+    onClick={onToggle}>{on ? 'TAP FLOOR' : 'TELEPORT'}</button></div>;
 }
 
 export function MoveKeys({ shiftDown, readyAt = 0, cooldownTotal = 0 }) {

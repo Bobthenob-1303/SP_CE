@@ -24,7 +24,9 @@ function loadColors() {
 }
 
 // SCENE
-function RoomScene({ locked, voidView, streaks, bubbleLayer, teleporting, cooling, teleport, onTeleport, onTeleportRequest, nameLayer, objects, models, players, myId, space, active, placing, ghostColor, ghostRotation, panelRef,
+const LOCK_TEXT = 'Domain Expansion: You are now locked';
+
+function RoomScene({ locked, voidView, streaks, lockLayer, bubbleLayer, teleporting, cooling, teleport, onTeleport, onTeleportRequest, nameLayer, objects, models, players, myId, space, active, placing, ghostColor, ghostRotation, panelRef,
   onActivate, onHover, onDismiss, onUpdateObject, onSpin, onGhostSpin, onPlace, onMove, onPeer, posing }) {
   const localPlayer = players.find(player => player.id === myId);
   const bounds = useMemo(() => floorBounds(space.floorSize), [space.floorSize]);
@@ -50,6 +52,7 @@ function RoomScene({ locked, voidView, streaks, bubbleLayer, teleporting, coolin
       rotatable={space.allowRotation} objects={objects} onPlace={onPlace} onSpin={onGhostSpin} />}
 
     <NameTagTracker layer={nameLayer} />
+    <NameTagTracker layer={lockLayer} feet />
     <NameTagTracker layer={bubbleLayer} lift={BUBBLE.lift} bubble />
     <OtherPlayers players={players} myId={myId} gridMovement={space.gridMovement} objects={objects} onSelect={onPeer} />
     {localPlayer?.entered && <PlayerController bounds={bounds} localPlayer={localPlayer} objects={objects}
@@ -98,6 +101,7 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
   useEffect(() => { const image = new Image(); image.src = voidImage; }, []);
   const nameLayer = useRef(null);
   const bubbleLayer = useRef(null);
+  const lockLayer = useRef(null);
   const [, setBubbleTick] = useState(0);
   const bubbles = Object.values((chat || []).filter(message => Date.now() - message.at < CHAT.visibleMs)
     .reduce((byPlayer, message) => ({ ...byPlayer, [message.from]: message }), {}));
@@ -307,12 +311,11 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
 
   // HINTS
   let hint = null;
-  if (locked) hint = 'THE ADMIN IS IN THE INFINITE VOID · YOU ARE LOCKED';
-  else if (placing) hint = LABELS.placing;
+  if (placing) hint = LABELS.placing;
   else if ((hoveredId || activeId) && space.allowRotation) hint = LABELS.rotate;
 
   return <main className={`shared-room${voidView ? ' in-void' : ''}`}>
-    <RoomScene voidView={voidView} streaks={voidView || voidLead} bubbleLayer={bubbleLayer} nameLayer={nameLayer} objects={objects} models={models} players={players} myId={myId} space={space}
+    <RoomScene voidView={voidView} streaks={voidView || voidLead} lockLayer={lockLayer} bubbleLayer={bubbleLayer} nameLayer={nameLayer} objects={objects} models={models} players={players} myId={myId} space={space}
       active={active} placing={placingShape} ghostColor={placingShape === 'model' ? '#ffffff' : colorOf(placingShape)} ghostRotation={ghostRotation} panelRef={panelRef}
       onActivate={setActiveId} onHover={setHoveredId} onDismiss={() => setActiveId(null)}
       onUpdateObject={stableUpdate} onSpin={stableSpin} onGhostSpin={spinGhost}
@@ -333,6 +336,8 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
         <span key={message.id || `${message.from}-${message.at}`} data-id={message.from} className={`chat-bubble${message.to ? " is-whisper" : ""}`}><span>{message.text}</span></span>
       ))}
     </div>
+    <div className="name-layer" ref={lockLayer}>{locked && <span data-id={myId} className="lock-notice is-feet">{LOCK_TEXT}</span>}</div>
+    {locked && <div className="lock-notice is-corner">{LOCK_TEXT}</div>}
     {dragging && <div className="drop-overlay"><span>DROP .GLB FILE TO ADD IT TO THE CATALOGUE</span></div>}
     {dropNote && !dragging && <div className="drop-note">{dropNote}</div>}
     {flash > 0 && <div key={flash} className="teleport-flash" />}
@@ -347,12 +352,15 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
       editor={editing && <AvatarEditor initial={players.find(player => player.id === myId)?.settings || {}}
         onCancel={() => setEditing(false)} onConfirm={draft => { onAvatar(draft); setEditing(false); }} />} />
     <VoicePanel voice={voiceState} allowed={space.allowVoiceChat} onToggleVoice={onToggleVoice} onToggleMute={onToggleMute} />
-    <ObjectToolbar extra={coarse && !placing ? <TeleportButton on={shiftDown} cooling={cooling} onToggle={() => setShiftDown(value => !value)} /> : null} placing={placing} disabled={!canPlace} onPick={togglePlacing}
+    <div className="action-row">
+    <ObjectToolbar placing={placing} disabled={!canPlace} onPick={togglePlacing}
       items={[...CATALOGUE.items, ...PRESETS.map(item => ({ shape: 'model', id: item.id, label: item.name, preset: true })),
         ...library.map(item => ({ shape: 'model', id: item.id, label: item.name }))]}
       colors={Object.fromEntries(CATALOGUE.items.map(item => [item.shape, colorOf(item.shape)]))}
       onColor={changeColor} onUpload={uploadToLibrary} onRemove={removeFromLibraryById} />
     {isOwner && <VoidMenu on={space.infiniteVoid} onToggle={onVoid} />}
+    {coarse && !placing && <TeleportButton on={shiftDown} cooling={cooling} onToggle={() => setShiftDown(value => !value)} />}
+    </div>
     {active && !placing && <ObjectPopover object={active} panelRef={panelRef}
       canRotate={space.allowRotation} canDelete={canDelete} canDuplicate={canPlace} floorSize={space.floorSize}
       onUpdate={onUpdateObject} onDuplicate={onDuplicateObject}

@@ -7,9 +7,7 @@ import { clampCell, clampEdge, clamp, snapValue, wheelDelta } from './helpers';
 import { objectHeight, restBase } from './stacking';
 import { useModelScene } from './models';
 
-// ==========================================
-// FLOOR, LIGHTS AND SHARED OBJECTS
-// ==========================================
+// WORLD
 export function Ground({ floorColor, showGrid, bounds }) {
   const gridColor = useMemo(() => {
     const color = new THREE.Color(floorColor);
@@ -46,7 +44,6 @@ function ObjectGeometry({ shape, size }) {
   return <boxGeometry args={[1, 1, 1]} />;
 }
 
-// A custom model: sits on the object's base, and shows a pale box until the file has loaded.
 function ModelBody({ model }) {
   const scene = useModelScene(model);
   return <group position={[0, -0.5, 0]}>
@@ -57,7 +54,6 @@ function ModelBody({ model }) {
   </group>;
 }
 
-// One placed object. Double click opens its panel, dragging moves it, the wheel rotates it.
 function SharedObjectBase({ bounds, model, object, active, placing, snap, rotatable,
   onActivate, onHover, onUpdate, onSpin }) {
   const dragging = useRef(false);
@@ -65,14 +61,12 @@ function SharedObjectBase({ bounds, model, object, active, placing, snap, rotata
   const point = useRef(new THREE.Vector3());
   const grabOffset = useRef(new THREE.Vector3());
 
-  // While placing a new object, existing objects ignore the pointer so the hologram can go anywhere.
   function onPointerDown(event) {
     if (placing) return;
     event.stopPropagation();
-    if (!active) onActivate(null); // pressing a different object closes the open panel
+    if (!active) onActivate(null);
     dragging.current = true;
     event.target.setPointerCapture(event.pointerId);
-    // Drag on a plane through the object, so raised objects follow the cursor.
     dragPlane.current.constant = -object.position[1];
     if (event.ray.intersectPlane(dragPlane.current, point.current)) {
       grabOffset.current.set(object.position[0] - point.current.x, 0, object.position[2] - point.current.z);
@@ -100,7 +94,7 @@ function SharedObjectBase({ bounds, model, object, active, placing, snap, rotata
   function onDoubleClick(event) {
     if (placing) return;
     event.stopPropagation();
-    onActivate(object.id); // double click opens the edit panel
+    onActivate(object.id);
   }
   function onWheel(event) {
     if (placing || !rotatable) return;
@@ -123,13 +117,9 @@ function SharedObjectBase({ bounds, model, object, active, placing, snap, rotata
   );
 }
 
-// Memoised: an object only re-renders when it (or its props) changes, not every time a player moves.
 export const SharedObject = memo(SharedObjectBase);
 
-// ==========================================
-// HOVER PANEL TRACKER
-// The panel is plain HTML outside the canvas; this keeps it glued above the active object.
-// ==========================================
+// TRACKER
 export function PopoverTracker({ object, panelRef }) {
   const projected = useRef(new THREE.Vector3());
   useFrame(({ camera, size }) => {
@@ -150,23 +140,17 @@ export function PopoverTracker({ object, panelRef }) {
   return null;
 }
 
-// ==========================================
 // TELEPORT TILE
-// While SHIFT is held a red 2 x 2 tile follows the cursor; clicking teleports the player to the
-// cell under the cursor (which is inside the tile).
-// ==========================================
 export function TeleportMarker({ bounds, disabled, onTeleport }) {
   const tile = useRef(null);
-  const cursor = useRef(null); // where the mouse is on the floor: { x, z }
+  const cursor = useRef(null);
 
-  // The tile's first cell on one axis: its corners sit on grid lines and it stays on the floor.
   const firstCell = value => clamp(Math.floor(value), bounds.min, bounds.max - (TELEPORT.size - 1));
-  // The cell the player lands on: the one under the cursor.
   const targetCell = value => clampCell(Math.round(value), bounds);
 
   useFrame(() => {
     if (!cursor.current || !tile.current) return;
-    const middle = (TELEPORT.size - 1) / 2; // a 2 x 2 tile is centred between its two cells
+    const middle = (TELEPORT.size - 1) / 2;
     tile.current.position.set(firstCell(cursor.current.x) + middle, TELEPORT.lift, firstCell(cursor.current.z) + middle);
     tile.current.visible = true;
   });
@@ -176,7 +160,7 @@ export function TeleportMarker({ bounds, disabled, onTeleport }) {
       onPointerDown={event => {
         if (event.nativeEvent.button !== 0) return;
         event.stopPropagation();
-        if (disabled) return; // still cooling down
+        if (disabled) return;
         onTeleport(targetCell(event.point.x), targetCell(event.point.z));
       }}>
       <planeGeometry args={[bounds.size + 1, bounds.size + 1]} />
@@ -196,14 +180,10 @@ export function TeleportMarker({ bounds, disabled, onTeleport }) {
   </>;
 }
 
-// ==========================================
-// PLACEMENT HOLOGRAM
-// Follows the cursor and shows where the object will land, including on top of other
-// objects. A click on the floor places it.
-// ==========================================
+// HOLOGRAM
 export function PlacementGhost({ bounds, shape, color, rotation, snap, rotatable, objects, onPlace, onSpin }) {
   const ghost = useRef(null);
-  const cursor = useRef(null); // last cell under the mouse: [x, z]
+  const cursor = useRef(null);
   const ghostSize = shape === 'wall' ? OBJECT.defaultWallTiles : OBJECT.defaultPlaneTiles;
   const height = objectHeight({ shape, scale: OBJECT.defaultScale, size: ghostSize });
 
@@ -219,7 +199,7 @@ export function PlacementGhost({ bounds, shape, color, rotation, snap, rotatable
   });
 
   return <>
-    {/* Invisible floor that receives the mouse while placing */}
+    {}
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[bounds.centre, 0.02, bounds.centre]}
       onPointerMove={event => { event.stopPropagation(); cursor.current = toCell(event.point); }}
       onPointerDown={event => {
@@ -242,7 +222,7 @@ export function PlacementGhost({ bounds, shape, color, rotation, snap, rotatable
         <ObjectGeometry shape={shape} size={ghostSize} />
         <meshBasicMaterial color={color} transparent opacity={OBJECT.ghostOpacity} depthWrite={false} />
       </mesh>
-      {/* Outline: clean edges for the cube / pyramid, full wireframe for the sphere */}
+      {}
       {shape === 'sphere'
         ? <mesh>
           <ObjectGeometry shape={shape} size={ghostSize} />

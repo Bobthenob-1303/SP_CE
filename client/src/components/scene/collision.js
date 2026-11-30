@@ -1,13 +1,8 @@
 import { COLLISION, OBJECT, STACKING } from './config';
 import { clamp } from './helpers';
 
-// ==========================================
-// PLAYER vs OBJECT COLLISION
-// The player is a circle on the floor. Cubes and models are rotated squares, pyramids are rotated
-// diamonds, spheres and hexagons are circles. Planes are flat floor tiles you can walk over.
-// ==========================================
+// COLLISION
 
-// Pushes the circle at `pos` (anything with x / z) out of every object. Returns true if it moved.
 export function resolveCollisions(pos, radius, objects) {
   let moved = false;
   for (let pass = 0; pass < COLLISION.passes; pass += 1) {
@@ -40,7 +35,6 @@ function pushOutOfSphere(pos, radius, object) {
   return true;
 }
 
-// The cone's 4 base corners sit on the axes, so a pyramid is a square turned 45 degrees.
 function pushOutOfSquare(pos, radius, object) {
   const ox = object.position[0];
   const oz = object.position[2];
@@ -52,7 +46,6 @@ function pushOutOfSquare(pos, radius, object) {
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
 
-  // world -> object space
   const dx = pos.x - ox;
   const dz = pos.z - oz;
   const localX = dx * cos - dz * sin;
@@ -70,14 +63,12 @@ function pushOutOfSquare(pos, radius, object) {
     outX = nearX + (gapX / distance) * radius;
     outZ = nearZ + (gapZ / distance) * radius;
   } else if (halfX - Math.abs(localX) < halfZ - Math.abs(localZ)) {
-    // the centre is inside the square: leave through the nearest face
     outX = (localX < 0 ? -1 : 1) * (halfX + radius);
     outZ = localZ;
   } else {
     outX = localX;
     outZ = (localZ < 0 ? -1 : 1) * (halfZ + radius);
   }
-  // object space -> world
   pos.x = ox + outX * cos + outZ * sin;
   pos.z = oz - outX * sin + outZ * cos;
   return true;

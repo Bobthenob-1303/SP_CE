@@ -1,11 +1,9 @@
 import { useState } from 'react';
 
-// ==========================================
-// VARIABLES — EDIT EVERYTHING HERE
-// ==========================================
+// VARIABLES
 const USERNAME = {
-  maxLength: 16,                       // must match the server
-  allowed: /[^\w .-]/g,                // letters, numbers, spaces and . _ - only
+  maxLength: 16,
+  allowed: /[^\w .-]/g,
   heading: 'ENTER USERNAME',
   placeholder: 'USERNAME',
   help: 'THIS NAME FLOATS ABOVE YOUR HEAD',
@@ -13,7 +11,6 @@ const USERNAME = {
   back: 'BACK',
 };
 
-// The page between the home page and the room setup: ask who you are.
 function UsernamePage({ initial, error, onSubmit, onBack }) {
   const [name, setName] = useState(initial || '');
   const clean = name.replace(/\s+/g, ' ').trim();

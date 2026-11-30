@@ -1,40 +1,29 @@
 import { HOP } from './config';
 import { clamp } from './helpers';
 
-// ==========================================
-// HOP ANIMATOR (Crossy Road style movement)
-//
-//   crouch  ->  hop  ->  land  ->  bounce back
-//   squash      stretch   squash    spring settles
-//
-// It only holds numbers (position, height, squash), so the local player and the other
-// player's avatar can both use it. Tunables are in config.js (HOP).
-// ==========================================
+// HOP
 export class HopAnimator {
   constructor(x = 0, z = 0) {
     this.x = x;
     this.z = z;
-    this.lift = 0;             // height above the floor during a hop
-    this.squash = 0;           // spring position: + squashed, - stretched
-    this.velocity = 0;         // spring velocity
-    this.hop = null;           // the hop in progress, or null when standing
+    this.lift = 0;
+    this.squash = 0;
+    this.velocity = 0;
+    this.hop = null;
     this.sinceLanding = Infinity;
-    this.effect = 'squash';    // how moving looks: 'squash' (hop), 'fade' or 'fly'
-    this.opacity = 1;          // 1 = solid, 0 = invisible (fade effect)
-    this.fade = 0;             // how far the player has faded while moving: 0 = solid, 1 = gone
-    this.tilt = 0;             // forward lean in radians (fly effect)
-    this.flyLevel = 0;         // how high the flyer hovers right now
-    this.flying = false;       // free movement: true while keys are held
-    this.warp = null;          // a teleport arrival in progress (fade / fly), or null
+    this.effect = 'squash';
+    this.opacity = 1;
+    this.fade = 0;
+    this.tilt = 0;
+    this.flyLevel = 0;
+    this.flying = false;
+    this.warp = null;
   }
 
-  // True while crouching, hopping or arriving from a teleport.
   get busy() { return this.hop !== null || this.warp !== null; }
   get scaleY() { return 1 - this.squash * HOP.shape.height; }
   get scaleXZ() { return 1 + this.squash * HOP.shape.width; }
 
-  // Begins a hop to the cell (toX, toZ). `speed` is the player's move speed in cells per second.
-  // Hopping again straight after a landing skips the wind-up, so held keys flow into each other.
   start(toX, toZ, speed) {
     this.hop = {
       fromX: this.x,
@@ -49,10 +38,6 @@ export class HopAnimator {
     };
   }
 
-  // Teleports to (x, z) with the current move effect:
-  //   squash: appears there and bounces on the spot, higher than a normal hop
-  //   fade:   fades out here, then fades in there
-  //   fly:    drops in from above and lands in a crouch (superhero landing)
   warpTo(x, z) {
     if (this.effect === 'fade') {
       this.hop = null;
@@ -78,7 +63,6 @@ export class HopAnimator {
     };
   }
 
-  // Jumps to a spot without animating (respawns, corrections, mode changes).
   teleport(x, z) {
     this.hop = null;
     this.warp = null;
@@ -90,7 +74,6 @@ export class HopAnimator {
     this.fade = 0;
   }
 
-  // Free movement: follows the player's position every frame (no hops).
   track(x, z, moving) {
     this.hop = null;
     this.x = x;
@@ -100,8 +83,6 @@ export class HopAnimator {
     this.flying = moving;
   }
 
-  // Moves the hop forward by up to `seconds`. Returns the time left over after landing
-  // (always 0 while still crouching / in the air), so the caller can chain the next hop.
   advance(seconds) {
     if (this.warp) return this.advanceWarp(seconds);
     const hop = this.hop;
@@ -132,13 +113,12 @@ export class HopAnimator {
     if (hop.kind === 'squash') this.lift = 0;
     this.hop = null;
     if (hop.kind === 'squash') {
-      this.squash = HOP.squash.land; // slam flat, then the spring bounces it back
+      this.squash = HOP.squash.land;
       this.velocity = 0;
     }
     this.sinceLanding = 0;
   }
 
-  // Plays the teleport arrival for fade / fly. Returns the time left over once it has finished.
   advanceWarp(seconds) {
     const warp = this.warp;
     let left = seconds;
@@ -165,13 +145,12 @@ export class HopAnimator {
       this.warp = null;
       return left;
     }
-    // fly: fall, hit the ground flat, hold the crouch, stand up
     if (warp.stage === 'fall') {
       const used = Math.min(left, HOP.fly.fallSeconds - warp.t);
       warp.t += used;
       left -= used;
       const progress = warp.t / HOP.fly.fallSeconds;
-      this.lift = HOP.fly.dropHeight * (1 - progress * progress); // speeds up as it falls
+      this.lift = HOP.fly.dropHeight * (1 - progress * progress);
       if (progress < 1 - 1e-9) return 0;
       this.lift = 0;
       this.squash = HOP.fly.impactSquash;
@@ -188,7 +167,6 @@ export class HopAnimator {
     return left;
   }
 
-  // Runs the squash spring. Call once per frame.
   update(seconds) {
     if (!this.hop) this.sinceLanding += seconds;
     const hop = this.hop;
@@ -199,8 +177,6 @@ export class HopAnimator {
       target = hop.crouchLeft > 0 ? HOP.squash.crouch : HOP.squash.air;
     }
 
-    // Fade: the longer you keep moving the more see-through you get (gone after a few seconds);
-    // once you stop you slowly reappear.
     if (!this.warp) {
       if (this.effect === 'fade') {
         const moving = hop !== null || this.flying || this.sinceLanding < HOP.fade.moveLinger;
@@ -212,7 +188,6 @@ export class HopAnimator {
       }
     }
 
-    // Flying: hover while moving, lean forward, settle down when idle.
     if (!this.warp) {
       const hovering = this.effect === 'fly' &&
         (hop !== null || this.flying || this.sinceLanding < HOP.fly.linger);

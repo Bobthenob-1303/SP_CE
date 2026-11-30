@@ -1,40 +1,29 @@
 
 import { OrbitControls } from "@react-three/drei";
 
-// ==========================================
-// VARIABLES — EDIT EVERYTHING HERE
-// ==========================================
+// VARIABLES
 
 export const CAMERA = {
-  // INITIAL CAMERA
   position: [0, 0, 6.5],
   fov: 45,
   near: 0.1,
   far: 1000,
   target: [0, 0.4, 0],
 
-  // MOVEMENT
   enableRotate: true,
   enableZoom: false,
   enablePan: false,
 
-  // HORIZONTAL ROTATION (DEGREES)
   minAzimuthAngle: -Infinity,
   maxAzimuthAngle: Infinity,
 
-  // VERTICAL ROTATION (DEGREES)
   minPolarAngle: 85,
   maxPolarAngle: 85,
 
-  // ROTATION FEEL
   rotateSpeed: 0.5,
   enableDamping: true,
   dampingFactor: 0.05,
 };
-
-// ==========================================
-// CAMERA CONTROLS
-// ==========================================
 
 function CameraControls() {
   return (

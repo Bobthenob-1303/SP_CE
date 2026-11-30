@@ -2,9 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CATALOGUE, LABELS, MODELS, OBJECT, ROOM } from './config';
 import { degToRad, radToDeg } from './helpers';
 
-// ==========================================
-// ROOM INTERFACE (plain HTML on top of the canvas)
-// ==========================================
+// INTERFACE
 export function RoomHeader({ room, isOwner, onLeave }) {
   return <header className="room-header">
     <div><strong>SP_CE</strong><span>ROOM: {room.code}</span>{isOwner && <span>· ADMIN</span>}</div>
@@ -12,8 +10,6 @@ export function RoomHeader({ room, isOwner, onLeave }) {
   </header>;
 }
 
-// Icons for the catalogue: flat drawings tinted with the shape's colour. Each face is a colour
-// plus a black overlay (0 = full colour, 1 = black) so the three sides read as light and shade.
 function Face({ points, color, shade = 0 }) {
   return <>
     <polygon points={points} fill={color} />
@@ -63,8 +59,6 @@ function ObjectIcon({ shape, color }) {
   return <svg viewBox="0 0 64 64" className="catalogue-icon" aria-hidden="true">{ICONS[shape](color)}</svg>;
 }
 
-// The ADD OBJECT button and its grid of objects. Hover a slot to change that object's colour.
-// `items` = built-in shapes followed by your uploaded models.
 export function ObjectToolbar({ placing, disabled, items, colors, onColor, onPick, onUpload, onRemove }) {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState('');
@@ -74,7 +68,7 @@ export function ObjectToolbar({ placing, disabled, items, colors, onColor, onPic
     Math.ceil((items.length + 1) / CATALOGUE.columns) * CATALOGUE.columns);
 
   useEffect(() => { if (disabled) setOpen(false); }, [disabled]);
-  useEffect(() => { // click outside or Esc closes the catalogue
+  useEffect(() => {
     if (!open) return undefined;
     const onDown = event => { if (!root.current?.contains(event.target)) setOpen(false); };
     const onKey = event => { if (event.key === 'Escape') setOpen(false); };
@@ -135,7 +129,6 @@ export function ObjectToolbar({ placing, disabled, items, colors, onColor, onPic
   </div>;
 }
 
-// Voice chat controls, under the ADD OBJECT button: turn voice chat on / off, and mute.
 export function VoicePanel({ voice, allowed, onToggleVoice, onToggleMute }) {
   return <div className="voice-panel">
     <div className="voice-buttons">
@@ -151,10 +144,9 @@ export function VoicePanel({ voice, allowed, onToggleVoice, onToggleMute }) {
   </div>;
 }
 
-// W / A S D laid out like a keyboard.
 export function MoveKeys({ shiftDown, readyAt = 0, cooldownTotal = 0 }) {
   const [now, setNow] = useState(() => Date.now());
-  useEffect(() => { // counts the teleport cooldown down (only this small component re-renders)
+  useEffect(() => {
     if (readyAt <= Date.now()) return undefined;
     const timer = setInterval(() => {
       setNow(Date.now());
@@ -179,7 +171,6 @@ export function MoveKeys({ shiftDown, readyAt = 0, cooldownTotal = 0 }) {
   </div>;
 }
 
-// Floating panel for the object under the cursor: colour, size (or tile size for planes), rotation, delete.
 export function ObjectPopover({ object, panelRef, canRotate, canDelete, canDuplicate, onUpdate, onDelete, onDuplicate }) {
   const degrees = Math.round(radToDeg(object.rotation || 0));
   const plane = object.shape === 'plane' || object.shape === 'wall';

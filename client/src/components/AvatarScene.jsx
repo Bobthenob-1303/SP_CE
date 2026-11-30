@@ -4,9 +4,7 @@ import { Canvas, useThree } from "@react-three/fiber";
 import Character from "./Avatar";
 import CameraControls, { CAMERA } from "./Camera";
 
-// ==========================================
-// VARIABLES — EDIT EVERYTHING HERE
-// ==========================================
+// VARIABLES
 
 const LIGHTING = {
   ambientIntensity: 2,
@@ -14,18 +12,15 @@ const LIGHTING = {
   directionalPosition: [5, 5, 5],
 };
 
-const CLICK = { maxDrag: 6 }; // px the mouse may move and still count as a click
+const CLICK = { maxDrag: 6 };
 
 const RENDER = {
   pixelRatio: [1, 2],
   antialias: true,
 };
 
-// ==========================================
 // COMPONENTS
-// ==========================================
 
-// APPLY CAMERA SETTINGS
 function CameraSetup() {
   const { camera, invalidate } = useThree();
 
@@ -44,7 +39,6 @@ function CameraSetup() {
   return null;
 }
 
-// LIGHTING
 function SceneLighting() {
   return (
     <>
@@ -58,9 +52,7 @@ function SceneLighting() {
   );
 }
 
-// ==========================================
 // MAIN SCENE
-// ==========================================
 
 function AvatarScene({ scale = 1, appearance, onSelect }) {
   return (
@@ -78,7 +70,7 @@ function AvatarScene({ scale = 1, appearance, onSelect }) {
         <CameraSetup />
         <SceneLighting />
         <group scale={scale}
-          onClick={event => { // a click (not a drag) on the character opens the customiser
+          onClick={event => {
             if (!onSelect || event.delta > CLICK.maxDrag) return;
             event.stopPropagation();
             onSelect({ x: event.nativeEvent.clientX, y: event.nativeEvent.clientY });

@@ -18,14 +18,11 @@ function loadColors() {
   } catch { return {}; }
 }
 
-// ==========================================
-// 3D SCENE
-// ==========================================
+// SCENE
 function RoomScene({ teleporting, cooling, teleport, onTeleport, onTeleportRequest, nameLayer, objects, models, players, myId, space, active, placing, ghostColor, ghostRotation, panelRef,
   onActivate, onHover, onDismiss, onUpdateObject, onSpin, onGhostSpin, onPlace, onMove }) {
   const localPlayer = players.find(player => player.id === myId);
   const bounds = useMemo(() => floorBounds(space.floorSize), [space.floorSize]);
-  // Render resolution adapts: it drops when the frame rate drops and creeps back up when it recovers.
   const [dpr, setDpr] = useState(RENDER.startDpr);
   return <Canvas shadows="basic" dpr={dpr} gl={{ powerPreference: 'high-performance' }}
     camera={{ position: CAMERA.followOffset, fov: CAMERA.fov }} onPointerMissed={onDismiss}>
@@ -51,26 +48,24 @@ function RoomScene({ teleporting, cooling, teleport, onTeleport, onTeleportReque
   </Canvas>;
 }
 
-// ==========================================
-// ROOM PAGE: state, keyboard shortcuts and the HTML panels
-// ==========================================
+// ROOM
 function Room({ room, objects, models, players, myId, ownerId, space, onAddObject, onUploadModel, onDuplicateObject, onUpdateObject,
   onDeleteObject, onMove, onTeleport, onLeave, error, voice: voiceState, onToggleVoice, onToggleMute }) {
-  const [activeId, setActiveId] = useState(null);   // object whose panel is open
-  const [hoveredId, setHoveredId] = useState(null); // object under the cursor
-  const [placing, setPlacing] = useState(null);     // shape being placed, or null
+  const [activeId, setActiveId] = useState(null);
+  const [hoveredId, setHoveredId] = useState(null);
+  const [placing, setPlacing] = useState(null);
   const [ghostRotation, setGhostRotation] = useState(0);
   const panelRef = useRef(null);
-  const [shiftDown, setShiftDown] = useState(false);   // SHIFT held: show the teleport tile
-  const [teleport, setTeleport] = useState(null);     // latest teleport request { id, x, z }
-  const [readyAt, setReadyAt] = useState(0);          // when you can teleport again (ms timestamp)
+  const [shiftDown, setShiftDown] = useState(false);
+  const [teleport, setTeleport] = useState(null);
+  const [readyAt, setReadyAt] = useState(0);
   const [cooling, setCooling] = useState(false);
-  const [flash, setFlash] = useState(0);               // counts white screen flashes (fly teleport)
-  const nameLayer = useRef(null);  // holds the username tags above the avatars
-  const spinState = useRef(new Map()); // rotation not yet echoed back by the server
-  const latest = useRef(null);         // newest values for the keyboard listener
+  const [flash, setFlash] = useState(0);
+  const nameLayer = useRef(null);
+  const spinState = useRef(new Map());
+  const latest = useRef(null);
 
-  const [library, setLibrary] = useState([]);       // models you uploaded before (saved in this browser)
+  const [library, setLibrary] = useState([]);
   const [shapeColors, setShapeColors] = useState(loadColors);
   const placingShape = placing?.startsWith('model:') ? 'model' : placing;
 
@@ -79,8 +74,7 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
   const canPlace = isOwner || space.guestsCanPlace;
   const canDelete = isOwner || space.guestsCanDelete;
 
-  // ---------- actions ----------
-  // Several wheel / key events can land before the server echoes the first one, so they accumulate.
+  // ACTIONS
   function spinObject(id, delta) {
     if (!space.allowRotation) return;
     const object = objects.find(item => item.id === id);
@@ -119,7 +113,7 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
   function changeColor(shape, value) {
     setShapeColors(current => {
       const next = { ...current, [shape]: value };
-      try { localStorage.setItem(OBJECT.colorStorageKey, JSON.stringify(next)); } catch { /* private mode */ }
+      try { localStorage.setItem(OBJECT.colorStorageKey, JSON.stringify(next)); } catch {  }
       return next;
     });
   }
@@ -135,7 +129,49 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
   }
   useEffect(() => { loadLibrary().then(setLibrary); }, []);
 
-  // ---------- keyboard: Esc closes things, Q / E rotate ----------
+  // DROP
+  const [dragging, setDragging] = useState(false);
+  const [dropNote, setDropNote] = useState('');
+  const uploadRef = useRef(uploadToLibrary);
+  uploadRef.current = uploadToLibrary;
+  useEffect(() => {
+    let depth = 0;
+    const hasFiles = event => [...(event.dataTransfer?.types || [])].includes('Files');
+    const onEnter = event => { if (!hasFiles(event)) return; event.preventDefault(); depth += 1; setDragging(true); };
+    const onOver = event => { if (hasFiles(event)) event.preventDefault(); };
+    const onLeave = event => { if (!hasFiles(event)) return; depth = Math.max(0, depth - 1); if (depth === 0) setDragging(false); };
+    const onDrop = async event => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      depth = 0;
+      setDragging(false);
+      const files = [...event.dataTransfer.files];
+      const models = files.filter(file => /\.glb$/i.test(file.name));
+      if (models.length === 0) { setDropNote('ONLY .GLB FILES CAN BE ADDED'); return; }
+      const added = [];
+      for (const file of models) {
+        try { await uploadRef.current(file); added.push(file.name); } catch (problem) { setDropNote(String(problem.message || 'COULD NOT ADD THAT FILE').toUpperCase()); }
+      }
+      if (added.length) setDropNote(`ADDED TO CATALOGUE: ${added.join(', ')}`.toUpperCase());
+    };
+    window.addEventListener('dragenter', onEnter);
+    window.addEventListener('dragover', onOver);
+    window.addEventListener('dragleave', onLeave);
+    window.addEventListener('drop', onDrop);
+    return () => {
+      window.removeEventListener('dragenter', onEnter);
+      window.removeEventListener('dragover', onOver);
+      window.removeEventListener('dragleave', onLeave);
+      window.removeEventListener('drop', onDrop);
+    };
+  }, []);
+  useEffect(() => {
+    if (!dropNote) return undefined;
+    const timer = setTimeout(() => setDropNote(''), 4000);
+    return () => clearTimeout(timer);
+  }, [dropNote]);
+
+  // KEYBOARD
   useEffect(() => {
     latest.current = { placing, hoveredId, activeId, spinObject, spinGhost };
   });
@@ -162,7 +198,7 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
     return () => { document.body.style.cursor = ''; };
   }, [placing, hoveredId]);
 
-  // ---------- SHIFT shows the teleport tile ----------
+  // TELEPORT TILE
   useEffect(() => {
     const typing = event => /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName || '');
     const down = event => { if (event.key === 'Shift' && !typing(event)) setShiftDown(true); };
@@ -177,10 +213,9 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
       window.removeEventListener('blur', off);
     };
   }, []);
-  const teleporting = shiftDown && !placing; // SHIFT + click is already "keep placing" while placing
+  const teleporting = shiftDown && !placing;
 
-  // ---------- voice chat ----------
-  // Connections follow who has voice on; volumes follow how far away everyone is.
+  // VOICE
   useEffect(() => { voice.sync(players, myId, space.allowVoiceChat); }, [players, myId, space.allowVoiceChat, voiceState.on]);
   const playersRef = useRef(players);
   playersRef.current = players;
@@ -198,8 +233,7 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
     return () => clearInterval(timer);
   }, [myId]);
 
-  // ---------- teleport cooldown ----------
-  // The countdown on the SHIFT key ticks inside MoveKeys; here we only need to know when it ends.
+  // COOLDOWN
   useEffect(() => {
     const wait = readyAt - Date.now();
     if (wait <= 0) { setCooling(false); return undefined; }
@@ -215,11 +249,10 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
     if (players.find(player => player.id === myId)?.settings?.moveEffect === 'fly') setFlash(count => count + 1);
   }
 
-  // Permission to place can be switched off while a hologram is out.
   useEffect(() => { if (!canPlace) setPlacing(null); }, [canPlace]);
 
-  // ---------- hint text ----------
-  let hint = null; // null = show the movement keys
+  // HINTS
+  let hint = null;
   if (placing) hint = LABELS.placing;
   else if ((hoveredId || activeId) && space.allowRotation) hint = LABELS.rotate;
 
@@ -239,6 +272,8 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
         </span>
       ))}
     </div>
+    {dragging && <div className="drop-overlay"><span>DROP .GLB FILE TO ADD IT TO THE CATALOGUE</span></div>}
+    {dropNote && !dragging && <div className="drop-note">{dropNote}</div>}
     {flash > 0 && <div key={flash} className="teleport-flash" />}
     <RoomHeader room={room} isOwner={isOwner} onLeave={onLeave} />
     <VoicePanel voice={voiceState} allowed={space.allowVoiceChat} onToggleVoice={onToggleVoice} onToggleMute={onToggleMute} />

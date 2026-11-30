@@ -1,26 +1,37 @@
-/* ==========================================
-   1. VARIABLES — EDIT EVERYTHING HERE
-========================================== */
+/* FONTS */
+
+@font-face {
+  font-family: "Pixelon";
+  src: url("./assets/Pixelon.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "DePixel";
+  src: url("./assets/DePixelHalbfett.otf") format("opentype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* VARIABLES */
 
 :root {
 
-  /* ========================================
-     GLOBAL
-  ======================================== */
+  /* GLOBAL */
 
   --background: #000000;
   --text-color: #ffffff;
   --base-size: 16px;
-  --font-family: Impact, "Arial Narrow", sans-serif;
+  --font-family: "Pixelon", monospace;
+  --title-font: "DePixel", "Pixelon", monospace;
 
-  /* PAGE */
+
   --page-width: 100%;
   --page-min-height: 100dvh;
   --page-overflow: hidden;
 
-  /* ========================================
-     HOMEPAGE BUTTONS
-  ======================================== */
+  /* HOMEPAGE BUTTONS */
 
   --button-background: #292929;
   --button-hover: #383838;
@@ -36,112 +47,101 @@
   --button-padding-x: 5%;
   --button-transition: 0.2s;
 
-  /* Invisible extra clickable distance around each button */
+
   --button-hitbox-extra: 0.75rem;
 
-  /* ========================================
-     TITLE
-  ======================================== */
+  /* TITLE */
 
   --title-size: clamp(5rem, 18vw, 22rem);
   --title-bottom: 8%;
   --title-left: 0%;
-  --title-padding: 20%;
-  --title-letter-gap: clamp(0rem, 1vw, 1rem);
+  --title-padding: 0%;
+  --title-centre-gap: 25vw;
+  --title-letter-gap: 6vw;
   --title-line-height: 0.8;
   --title-weight: 900;
 
-  /* ========================================
-     AVATAR / 3D CANVAS
-  ======================================== */
+  /* AVATAR / 3D CANVAS */
 
-  /* Canvas dimensions */
+
   --avatar-width: 40vw;
   --avatar-height: 100vh;
 
-  /* Canvas anchor position */
+
   --avatar-top: 48%;
   --avatar-left: 50%;
 
-  /* Position relative to canvas anchor */
+
   --avatar-offset-x: 0rem;
   --avatar-offset-y: 10rem;
 
-  /* Canvas transform */
+
   --avatar-scale: 1;
   --avatar-translate-x: -50%;
   --avatar-translate-y: -52%;
 
-  /* Canvas outline */
+
   --avatar-outline-width: 2px;
   --avatar-outline-style: solid;
   --avatar-outline-color: transparent;
 
-  /* Canvas display */
+
   --avatar-canvas-display: block;
   --avatar-canvas-width: 100%;
   --avatar-canvas-height: 100%;
 
-  /* Canvas container behavior */
+
   --avatar-position-mode: fixed;
   --avatar-overflow: visible;
 
-  /* ========================================
-     UNDERSCORE
-  ======================================== */
+  /* UNDERSCORE */
 
   --underscore-width: 20%;
   --underscore-height: 0.8rem;
   --underscore-bottom: 3%;
   --underscore-left: 50%;
 
-  /* ========================================
-     HOMEPAGE LAYER ORDER
-  ======================================== */
+  /* HOMEPAGE LAYER ORDER */
 
   --title-layer: 1;
   --underscore-layer: 1;
   --avatar-layer: 3;
   --button-layer: 4;
 
-  /* ========================================
-     LOBBY MENU
-  ======================================== */
+  /* LOBBY MENU */
 
-  /* Colors */
+
   --lobby-background: #101010;
   --lobby-overlay: rgba(0, 0, 0, 0.85);
   --lobby-text: #ffffff;
   --lobby-input-background: #252525;
 
-  /* Panel */
+
   --lobby-width: 25rem;
   --lobby-padding: 2rem;
   --lobby-gap: 1rem;
   --lobby-radius: 0.5rem;
 
-  /* Input */
+
   --lobby-input-width: 100%;
   --lobby-input-height: 3.5rem;
   --lobby-input-font-size: 1.5rem;
   --lobby-input-letter-gap: 0.2rem;
 
-  /* Buttons */
+
   --lobby-button-background: #292929;
   --lobby-button-hover: #444444;
   --lobby-button-height: 3rem;
   --lobby-button-font-size: 1rem;
 
-  /* ========================================
-     SHARED 3D ROOM
-  ======================================== */
+  /* SHARED 3D ROOM */
 
-  /* Canvas */
+
   --room-background: #ffffff;
   --room-canvas-width: 100%;
   --room-canvas-height: 100%;
 
-  /* UI panels */
+
   --room-ui-background: rgba(15, 15, 15, 0.9);
   --room-ui-color: #ffffff;
   --room-ui-radius: 0.5rem;
@@ -149,26 +149,20 @@
   --room-ui-gap: 0.75rem;
   --room-ui-font-size: 0.9rem;
 
-  /* ========================================
-     ROOM HEADER
-  ======================================== */
+  /* ROOM HEADER */
 
   --room-header-top: 1rem;
   --room-header-left: 1.5rem;
   --room-header-right: 1.5rem;
   --room-header-gap: 1rem;
 
-  /* ========================================
-     OBJECT TOOLBAR
-  ======================================== */
+  /* OBJECT TOOLBAR */
 
   --room-toolbar-bottom: 2rem;
   --room-toolbar-left: 50%;
   --room-toolbar-gap: 0.75rem;
 
-  /* ========================================
-     OBJECT EDITOR
-  ======================================== */
+  /* OBJECT EDITOR */
 
   --room-editor-top: 6rem;
   --room-editor-right: 1.5rem;
@@ -178,17 +172,13 @@
   --room-slider-width: 100%;
   --room-slider-color: #ffffff;
 
-  /* ========================================
-     ROOM ACTIVITY INDICATOR
-  ======================================== */
+  /* ROOM ACTIVITY INDICATOR */
 
   --room-activity-bottom: 1.5rem;
   --room-activity-left: 1.5rem;
   --room-activity-width: 16rem;
 
-  /* ========================================
-     ROOM BUTTONS
-  ======================================== */
+  /* ROOM BUTTONS */
 
   --room-button-background: #333333;
   --room-button-hover: #555555;
@@ -196,18 +186,14 @@
   --room-button-radius: 0.35rem;
   --room-button-transition: 0.2s;
 
-  /* ========================================
-     CONNECTION STATUS
-  ======================================== */
+  /* CONNECTION STATUS */
 
   --status-bottom: 1rem;
   --status-left: 1rem;
   --status-font-size: 0.75rem;
   --status-color: #999999;
 
-  /* ========================================
-     ERROR MESSAGE
-  ======================================== */
+  /* ERROR MESSAGE */
 
   --error-background: #591919;
   --error-color: #ffffff;
@@ -215,38 +201,29 @@
   --error-padding: 1rem;
   --error-radius: 0.5rem;
 
-  /* ========================================
-     ADDITIONAL LAYERS
-  ======================================== */
+  /* ADDITIONAL LAYERS */
 
   --room-ui-layer: 5;
   --lobby-layer: 10;
   --error-layer: 11;
 
-  /* ========================================
-     RESPONSIVE BREAKPOINTS
-     Reference values only
-  ======================================== */
+  /* RESPONSIVE BREAKPOINTS */
 
   --tablet-breakpoint: 900px;
   --mobile-breakpoint: 600px;
   --landscape-breakpoint: 450px;
 
-  /* ========================================
-     TABLET SETTINGS
-  ======================================== */
+  /* TABLET SETTINGS */
 
   --tablet-button-gap: 1rem;
 
   --tablet-title-size: clamp(4.5rem, 17vw, 10rem);
-  --tablet-title-letter-gap: 2rem;
+  --tablet-title-letter-gap: 1.5rem;
 
   --tablet-avatar-width: 90vw;
   --tablet-avatar-height: 85dvh;
 
-  /* ========================================
-     MOBILE HOMEPAGE SETTINGS
-  ======================================== */
+  /* MOBILE HOMEPAGE SETTINGS */
 
   --mobile-button-width: 45%;
   --mobile-button-gap: 0.75rem;
@@ -266,9 +243,7 @@
   --mobile-underscore-height: 0.5rem;
   --mobile-underscore-bottom: 5%;
 
-  /* ========================================
-     MOBILE ROOM SETTINGS
-  ======================================== */
+  /* MOBILE ROOM SETTINGS */
 
   --mobile-room-header-side: 0.5rem;
   --mobile-room-header-gap: 0.5rem;
@@ -286,16 +261,12 @@
   --mobile-room-button-padding: 0.5rem 0.7rem;
   --mobile-room-font-size: 0.8rem;
 
-  /* ========================================
-     SHORT SCREEN / LANDSCAPE SETTINGS
-  ======================================== */
+  /* SHORT SCREEN / LANDSCAPE SETTINGS */
 
   --landscape-button-top: 3%;
   --landscape-avatar-height: 90dvh;
   --landscape-title-bottom: 4%;
-  /* ========================================
-     SETUP PAGE & TRANSITION
-  ======================================== */
+  /* SETUP PAGE & TRANSITION */
   --setup-background: #101010;
   --setup-panel-background: #171717;
   --setup-preview-background: #090909;
@@ -322,9 +293,7 @@
 }
 
 
-/* ==========================================
-   2. GLOBAL RESET
-========================================== */
+/* GLOBAL RESET */
 
 html {
   font-size: var(--base-size);
@@ -343,6 +312,13 @@ body,
   min-height: 100%;
 }
 
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
 body {
   background: var(--background);
   color: var(--text-color);
@@ -350,9 +326,7 @@ body {
 }
 
 
-/* ==========================================
-   3. MAIN PAGE
-========================================== */
+/* MAIN PAGE */
 
 .app {
   position: relative;
@@ -365,9 +339,7 @@ body {
 }
 
 
-/* ==========================================
-   4. HOMEPAGE BUTTONS
-========================================== */
+/* HOMEPAGE BUTTONS */
 
 .top-buttons {
   position: absolute;
@@ -412,7 +384,7 @@ body {
   background: var(--button-hover);
 }
 
-/* Expand the hit area invisibly without changing button size. */
+
 .menu-button::before {
   content: "";
   position: absolute;
@@ -425,9 +397,7 @@ body {
 }
 
 
-/* ==========================================
-   5. TITLE
-========================================== */
+/* TITLE */
 
 .title {
   position: absolute;
@@ -439,9 +409,12 @@ body {
   padding: 0 var(--title-padding);
 
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: flex-end;
+  gap: var(--title-centre-gap);
 
+  font-family: var(--title-font);
+  letter-spacing: -0.22em;
   font-size: var(--title-size);
   font-weight: var(--title-weight);
   line-height: var(--title-line-height);
@@ -456,9 +429,7 @@ body {
 }
 
 
-/* ==========================================
-   6. AVATAR / 3D CANVAS
-========================================== */
+/* AVATAR / 3D CANVAS */
 
 .avatar-container {
   position: var(--avatar-position-mode);
@@ -494,9 +465,7 @@ body {
 }
 
 
-/* ==========================================
-   7. UNDERSCORE
-========================================== */
+/* UNDERSCORE */
 
 .underscore {
   position: absolute;
@@ -514,9 +483,7 @@ body {
 }
 
 
-/* ==========================================
-   8. LOBBY OVERLAY
-========================================== */
+/* LOBBY OVERLAY */
 
 .lobby-overlay {
   position: fixed;
@@ -534,9 +501,7 @@ body {
 }
 
 
-/* ==========================================
-   9. LOBBY PANEL
-========================================== */
+/* LOBBY PANEL */
 
 .lobby-panel {
   display: flex;
@@ -554,9 +519,7 @@ body {
 }
 
 
-/* ==========================================
-   10. LOBBY INPUT
-========================================== */
+/* LOBBY INPUT */
 
 .lobby-panel input {
   width: var(--lobby-input-width);
@@ -576,9 +539,7 @@ body {
 }
 
 
-/* ==========================================
-   11. LOBBY BUTTONS
-========================================== */
+/* LOBBY BUTTONS */
 
 .lobby-panel button {
   min-height: var(--lobby-button-height);
@@ -600,9 +561,7 @@ body {
 }
 
 
-/* ==========================================
-   12. SHARED 3D ROOM
-========================================== */
+/* SHARED 3D ROOM */
 
 .shared-room {
   position: fixed;
@@ -620,9 +579,7 @@ body {
 }
 
 
-/* ==========================================
-   13. ROOM INTERFACE
-========================================== */
+/* ROOM INTERFACE */
 
 .room-header,
 .room-toolbar,
@@ -636,16 +593,14 @@ body {
   border-radius: var(--room-ui-radius);
   padding: var(--room-ui-padding);
 
-  font-family: Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: var(--room-ui-font-size);
 
   z-index: var(--room-ui-layer);
 }
 
 
-/* ==========================================
-   14. ROOM HEADER
-========================================== */
+/* ROOM HEADER */
 
 .room-header {
   top: var(--room-header-top);
@@ -667,9 +622,7 @@ body {
 }
 
 
-/* ==========================================
-   15. OBJECT TOOLBAR
-========================================== */
+/* OBJECT TOOLBAR */
 
 .room-toolbar {
   bottom: var(--room-toolbar-bottom);
@@ -682,9 +635,7 @@ body {
 }
 
 
-/* ==========================================
-   16. OBJECT EDITOR
-========================================== */
+/* OBJECT EDITOR */
 
 .object-editor {
   top: var(--room-editor-top);
@@ -703,9 +654,7 @@ body {
 }
 
 
-/* ==========================================
-   17. ROOM ACTIVITY INDICATOR
-========================================== */
+/* ROOM ACTIVITY INDICATOR */
 
 .room-activity {
   bottom: var(--room-activity-bottom);
@@ -715,9 +664,7 @@ body {
 }
 
 
-/* ==========================================
-   18. ROOM BUTTONS
-========================================== */
+/* ROOM BUTTONS */
 
 .room-header button,
 .room-toolbar button,
@@ -743,9 +690,7 @@ body {
 }
 
 
-/* ==========================================
-   19. CONNECTION STATUS
-========================================== */
+/* CONNECTION STATUS */
 
 .connection-status {
   position: fixed;
@@ -753,7 +698,7 @@ body {
   bottom: var(--status-bottom);
   left: var(--status-left);
 
-  font-family: Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: var(--status-font-size);
   color: var(--status-color);
 
@@ -761,9 +706,7 @@ body {
 }
 
 
-/* ==========================================
-   20. ERROR MESSAGE
-========================================== */
+/* ERROR MESSAGE */
 
 .error-message {
   position: fixed;
@@ -783,9 +726,7 @@ body {
 }
 
 
-/* ==========================================
-   21. TABLET RESPONSIVENESS
-========================================== */
+/* TABLET RESPONSIVENESS */
 
 @media (max-width: 900px) {
 
@@ -794,6 +735,7 @@ body {
 
     --title-size: var(--tablet-title-size);
     --title-letter-gap: var(--tablet-title-letter-gap);
+    --title-centre-gap: 26vw;
 
     --avatar-width: var(--tablet-avatar-width);
     --avatar-height: var(--tablet-avatar-height);
@@ -802,36 +744,35 @@ body {
 }
 
 
-/* ==========================================
-   22. MOBILE RESPONSIVENESS
-========================================== */
+/* MOBILE RESPONSIVENESS */
 
 @media (max-width: 600px) {
 
   :root {
-    /* HOMEPAGE BUTTONS */
+
     --button-width: var(--mobile-button-width);
     --button-gap: var(--mobile-button-gap);
     --button-radius: var(--mobile-button-radius);
     --button-font-size: var(--mobile-button-font-size);
     --button-top: var(--mobile-button-top);
 
-    /* TITLE */
+
     --title-size: var(--mobile-title-size);
     --title-padding: var(--mobile-title-padding);
     --title-letter-gap: var(--mobile-title-letter-gap);
+    --title-centre-gap: 32vw;
     --title-bottom: var(--mobile-title-bottom);
 
-    /* AVATAR */
+
     --avatar-width: var(--mobile-avatar-width);
     --avatar-height: var(--mobile-avatar-height);
 
-    /* UNDERSCORE */
+
     --underscore-width: var(--mobile-underscore-width);
     --underscore-height: var(--mobile-underscore-height);
     --underscore-bottom: var(--mobile-underscore-bottom);
 
-    /* ROOM */
+
     --room-ui-font-size: var(--mobile-room-font-size);
     --room-toolbar-gap: var(--mobile-room-toolbar-gap);
     --room-button-padding: var(--mobile-room-button-padding);
@@ -862,9 +803,7 @@ body {
 }
 
 
-/* ==========================================
-   23. SHORT SCREENS / LANDSCAPE
-========================================== */
+/* SHORT SCREENS / LANDSCAPE */
 
 @media (max-height: 450px) {
 
@@ -876,9 +815,7 @@ body {
 
 }
 
-/* ==========================================
-   25. ROOM SETUP PAGE
-========================================== */
+/* ROOM SETUP PAGE */
 .setup-page {
   position: fixed;
   inset: 0;
@@ -937,7 +874,7 @@ body {
   letter-spacing: var(--setup-code-gap);
   word-break: break-all;
 }
-.setup-help { color: var(--setup-muted); font-family: Arial, sans-serif; line-height: 1.5; }
+.setup-help { color: var(--setup-muted); font-family: var(--font-family); line-height: 1.5; }
 .setup-setting {
   display: flex;
   flex-direction: column;
@@ -960,9 +897,7 @@ body {
 }
 .setup-page button:hover { filter: brightness(0.85); }
 
-/* ==========================================
-   26. WHITE PAGE TRANSITIONS
-========================================== */
+/* WHITE PAGE TRANSITIONS */
 .white-transition {
   position: fixed;
   inset: 0;
@@ -977,22 +912,17 @@ body {
   pointer-events: auto;
 }
 
-/* ==========================================
-   27. MOBILE SETUP LAYOUT
-========================================== */
+/* MOBILE SETUP LAYOUT */
 @media (max-width: 600px) {
   .setup-page { grid-template-columns: 1fr; grid-template-rows: var(--setup-mobile-preview-height) auto; }
   .setup-preview { min-height: var(--setup-mobile-preview-height); }
   .setup-menu { min-height: calc(100dvh - var(--setup-mobile-preview-height)); }
 }
 
-/* ==========================================
-   28. BLOCKY RETRO THEME (black & white)
-   Placed last so it overrides earlier values.
-========================================== */
+/* BLOCKY RETRO THEME */
 
 :root {
-  /* SHAPE: no rounded corners anywhere */
+
   --button-radius: 0;
   --mobile-button-radius: 0;
   --lobby-radius: 0;
@@ -1002,13 +932,13 @@ body {
   --setup-button-radius: 0;
   --setup-radius: 0;
 
-  /* BORDERS + HARD SHADOWS */
+
   --retro-border-width: 3px;
   --retro-border: #ffffff;
   --retro-shadow: 6px 6px 0 #000000;
   --retro-button-shadow: 4px 4px 0 #666666;
 
-  /* SLIDERS — EDIT HERE */
+
   --slider-track-height: 1.5rem;
   --slider-track-bg: #000000;
   --slider-track-border: #ffffff;
@@ -1019,7 +949,7 @@ body {
   --slider-thumb-ring: #ffffff;
 }
 
-/* Hard-edged panels */
+
 .lobby-panel,
 .room-header,
 .room-toolbar,
@@ -1036,7 +966,7 @@ body {
   background: #000000;
 }
 
-/* Chunky buttons: black with white border, invert on hover, press down on click */
+
 .menu-button,
 .lobby-panel button,
 .room-header button,
@@ -1068,7 +998,7 @@ body {
   box-shadow: none;
 }
 
-/* Setup page buttons: white blocks */
+
 .setup-page button {
   background: #ffffff;
   color: #000000;
@@ -1089,9 +1019,7 @@ body {
   padding: 0.25rem 0.75rem;
 }
 
-/* ------------------------------------------
-   THICK BLOCK SLIDERS
------------------------------------------- */
+
 .object-editor input[type="range"],
 .setup-setting input[type="range"] {
   -webkit-appearance: none;
@@ -1103,7 +1031,7 @@ body {
   margin: 0;
 }
 
-/* Track — Chrome / Safari / Edge */
+
 .object-editor input[type="range"]::-webkit-slider-runnable-track,
 .setup-setting input[type="range"]::-webkit-slider-runnable-track {
   height: var(--slider-track-height);
@@ -1111,7 +1039,7 @@ body {
   border: var(--retro-border-width) solid var(--slider-track-border);
   border-radius: 0;
 }
-/* Thumb — Chrome / Safari / Edge */
+
 .object-editor input[type="range"]::-webkit-slider-thumb,
 .setup-setting input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -1125,7 +1053,7 @@ body {
   border-radius: 0;
 }
 
-/* Track — Firefox */
+
 .object-editor input[type="range"]::-moz-range-track,
 .setup-setting input[type="range"]::-moz-range-track {
   height: var(--slider-track-height);
@@ -1134,7 +1062,7 @@ body {
   border-radius: 0;
   box-sizing: content-box;
 }
-/* Thumb — Firefox */
+
 .object-editor input[type="range"]::-moz-range-thumb,
 .setup-setting input[type="range"]::-moz-range-thumb {
   width: var(--slider-thumb-width);
@@ -1146,7 +1074,7 @@ body {
   box-sizing: border-box;
 }
 
-/* Keyboard focus: inverted thumb */
+
 .object-editor input[type="range"]:focus-visible::-webkit-slider-thumb,
 .setup-setting input[type="range"]:focus-visible::-webkit-slider-thumb {
   background: #000000;
@@ -1157,12 +1085,9 @@ body {
   background: #000000;
   border-color: #ffffff;
 }
-/* ==========================================
-   29. SETUP TABS, SPACE SETTINGS, PLACEMENT UI
-   (blocky retro, black & white)
-========================================== */
+/* SETUP TABS, SPACE SETTINGS, PLACEMENT UI */
 
-/* ---------- Tabs under the title ---------- */
+
 .setup-tabs {
   display: flex;
 }
@@ -1191,7 +1116,7 @@ body {
   transform: none;
 }
 
-/* ---------- Panels ---------- */
+
 .setup-panel {
   display: flex;
   flex-direction: column;
@@ -1204,7 +1129,7 @@ body {
 }
 .setup-note {
   color: var(--setup-muted);
-  font-family: Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: 0.8rem;
   letter-spacing: 0.06em;
   line-height: 1.4;
@@ -1212,7 +1137,7 @@ body {
   padding-left: 0.75rem;
 }
 
-/* ---------- Color pickers ---------- */
+
 .setup-color {
   display: flex;
   flex-direction: column;
@@ -1235,7 +1160,7 @@ body {
 .setup-color input[type="color"]::-webkit-color-swatch { border: none; border-radius: 0; }
 .setup-color input[type="color"]::-moz-color-swatch { border: none; border-radius: 0; }
 
-/* ---------- Block checkboxes ---------- */
+
 .setup-toggle {
   display: flex;
   align-items: center;
@@ -1260,7 +1185,7 @@ body {
   box-shadow: inset 0 0 0 3px #000000;
 }
 
-/* ---------- Disabled (non-creator) controls ---------- */
+
 .setup-toggle:has(input:disabled),
 .setup-color:has(input:disabled),
 .setup-setting:has(input:disabled) {
@@ -1272,7 +1197,7 @@ body {
   cursor: not-allowed;
 }
 
-/* ---------- Keyboard focus ---------- */
+
 .setup-toggle input:focus-visible,
 .setup-color input:focus-visible,
 .setup-page .setup-tab:focus-visible {
@@ -1280,7 +1205,7 @@ body {
   outline-offset: 3px;
 }
 
-/* ---------- Room: placement + permissions ---------- */
+
 .room-toolbar button.is-active {
   background: #ffffff;
   color: #000000;
@@ -1310,15 +1235,13 @@ body {
   }
 }
 
-/* ==========================================
-   30. OBJECT POPOVER (rotate / scale panel that follows the hovered object)
-========================================== */
+/* OBJECT POPOVER */
 .object-popover {
   top: 0;
   left: 0;
   right: auto;
   width: var(--room-editor-width);
-  visibility: hidden; /* the tracker reveals it once it knows where to put it */
+  visibility: hidden;
   will-change: transform;
 }
 .object-popover h3 {
@@ -1326,15 +1249,13 @@ body {
 }
 
 
-/* ==========================================
-   31. OBJECT CATALOGUE + MOVEMENT KEYS
-========================================== */
+/* OBJECT CATALOGUE + MOVEMENT KEYS */
 
 :root {
-  --catalogue-slot: 3.1rem;           /* size of one square slot */
+  --catalogue-slot: 3.1rem;
   --catalogue-gap: 0.3rem;
   --catalogue-padding: 0.6rem;
-  --catalogue-lift: 1rem;             /* space between the ADD OBJECT button and the grid */
+  --catalogue-lift: 1rem;
   --key-size: 2.4rem;
   --key-gap: 0.35rem;
 }
@@ -1405,11 +1326,10 @@ body {
   :root { --catalogue-slot: 2.4rem; }
 }
 
-/* the open catalogue sits above the movement keys on narrow screens */
+
 .room-toolbar { z-index: calc(var(--room-ui-layer) + 2); }
 
 
-/* movement keys: each key is its own chunky block, like the ADD OBJECT button */
 .room-activity.has-keys {
   background: transparent;
   border: none;
@@ -1425,9 +1345,7 @@ body {
 }
 
 
-/* ==========================================
-   32. CATALOGUE: COLOUR CHIPS, UPLOAD SLOT, MODEL NAMES
-========================================== */
+/* CATALOGUE: COLOUR CHIPS, UPLOAD SLOT, MODEL NAMES */
 
 :root {
   --chip-size: 1.05rem;
@@ -1436,7 +1354,7 @@ body {
 .catalogue-cell { position: relative; width: var(--catalogue-slot); height: var(--catalogue-slot); }
 .catalogue-cell .catalogue-slot { width: 100%; height: 100%; }
 
-/* colour picker: appears in the corner of a slot while it is hovered or focused */
+
 .catalogue-chip {
   position: absolute;
   right: -3px;
@@ -1512,14 +1430,12 @@ body {
 }
 
 
-/* ==========================================
-   33. CHARACTER CUSTOMISATION PAGE + WHITE CIRCLE
-========================================== */
+/* CHARACTER CUSTOMISATION PAGE + WHITE CIRCLE */
 
 :root {
   --customise-background: #ffffff;
   --customise-ink: #000000;
-  --customise-title-size: clamp(1.8rem, 8vw, 4.4rem); /* 4x the old size on a normal screen */
+  --customise-title-size: clamp(1.8rem, 8vw, 4.4rem);
   --customise-header-padding: 1.25rem 1.5rem;
   --customise-panel-width: 15rem;
   --circle-layer: 60;
@@ -1541,7 +1457,7 @@ body {
   inset: 0;
   background: var(--customise-background);
   color: var(--customise-ink);
-  font-family: Arial, sans-serif;
+  font-family: var(--font-family);
   overflow: hidden;
 }
 .customise-canvas { position: absolute !important; inset: 0; cursor: grab; }
@@ -1592,7 +1508,7 @@ body {
   align-items: center;
   gap: 0.6rem;
 }
-/* three separate blocks: ‹  colour  › */
+
 .part-controls { display: flex; gap: var(--part-block-gap); }
 .part-panel button,
 .part-controls input[type="color"] {
@@ -1614,14 +1530,14 @@ body {
 .part-panel button:hover { background: #ffffff; color: #000000; }
 .part-panel button:active,
 .part-controls input[type="color"]:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #777777; }
-/* the colour block is filled with the part's colour */
+
 .part-controls input[type="color"] { background: transparent; }
 .part-controls input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
 .part-controls input[type="color"]::-webkit-color-swatch { border: none; }
 .part-controls input[type="color"]::-moz-color-swatch { border: none; }
 .part-caption { font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase; opacity: 0.6; white-space: nowrap; }
 
-/* everything on the page fades in once the white circle has covered the screen */
+
 .customise-page > *:not(.part-panel) { animation: customise-fade 0.6s ease-out both; }
 @keyframes customise-fade { from { opacity: 0; } to { opacity: 1; } }
 
@@ -1639,17 +1555,12 @@ body {
 }
 
 
-/* ==========================================
-   34. OLD-SCHOOL WOBBLE
-   Every interface element jitters by a pixel, in a few jumpy steps (no smooth movement),
-   like a low frame-rate screen. It uses the separate `translate` / `rotate` properties,
-   so it never fights with the `transform` other rules use to position things.
-========================================== */
+/* OLD-SCHOOL WOBBLE */
 
 :root {
-  --wobble-distance: 1px;      /* how far elements jump */
-  --wobble-tilt: 0.25deg;      /* how far they twitch */
-  --wobble-speed: 1.2s;        /* one full cycle (4 jumps), elements differ slightly */
+  --wobble-distance: 1px;
+  --wobble-tilt: 0.25deg;
+  --wobble-speed: 1.2s;
 }
 
 @keyframes ui-wobble-a {
@@ -1677,7 +1588,7 @@ body {
 ) {
   animation: ui-wobble-a var(--wobble-speed) steps(1, end) infinite;
 }
-/* neighbours move out of step with each other */
+
 :is(
   .menu-button, .title-left span, .title-right span, .setup-tab, .setup-setting, .setup-color, .setup-toggle,
   .catalogue-slot, .catalogue-cell, .move-keys kbd, .part-controls > *, .room-header button, .setup-actions button
@@ -1695,15 +1606,13 @@ body {
 .catalogue-cell:nth-child(3n+1) .catalogue-slot { animation-delay: -0.37s; }
 .catalogue-cell:nth-child(5n+2) .catalogue-slot { animation-name: ui-wobble-b; }
 
-/* the customise header fades in with its own animation, so only its children wobble */
+
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; }
 }
 
 
-/* ==========================================
-   35. USERNAME PAGE + NAME TAGS
-========================================== */
+/* USERNAME PAGE + NAME TAGS */
 
 :root {
   --name-tag-padding: 0.4rem 0.75rem;
@@ -1721,7 +1630,7 @@ body {
 }
 .username-help { font-size: 0.65rem; letter-spacing: 0.15em; opacity: 0.6; }
 
-/* floats above a player's head: a black block like the arrow buttons */
+
 .name-tag {
   display: block;
   padding: var(--name-tag-padding);
@@ -1729,7 +1638,7 @@ body {
   color: #ffffff;
   border: var(--retro-border-width) solid #000000;
   box-shadow: 3px 3px 0 #777777;
-  font-family: Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: var(--name-tag-size);
   font-weight: bold;
   letter-spacing: 0.12em;
@@ -1738,14 +1647,12 @@ body {
   user-select: none;
 }
 
-/* layer holding the username tags (positioned each frame by NameTagTracker) */
+
 .name-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 4; }
 .name-layer .name-tag { position: absolute; top: 0; left: 0; visibility: hidden; }
 
 
-/* ==========================================
-   36. SHIFT = TELEPORT KEY
-========================================== */
+/* SHIFT = TELEPORT KEY */
 
 .move-keys .shift-row { display: flex; align-items: center; gap: 0.7rem; }
 .move-keys kbd.key-shift {
@@ -1762,9 +1669,7 @@ body {
   text-shadow: 0 0 3px #ffffff, 0 0 3px #ffffff;
 }
 
-/* ==========================================
-   37. TELEPORT COOLDOWN + FLASH
-========================================== */
+/* TELEPORT COOLDOWN + FLASH */
 
 .move-keys kbd.key-shift { position: relative; overflow: hidden; }
 .move-keys kbd.key-shift .cd-overlay {
@@ -1776,7 +1681,7 @@ body {
   background: rgba(0, 0, 0, 0.78);
   color: #000000;
 }
-/* the light fill shrinks as the cooldown runs out */
+
 .move-keys kbd.key-shift .cd-overlay::before {
   content: '';
   position: absolute;
@@ -1788,7 +1693,7 @@ body {
 }
 .move-keys kbd.key-shift .cd-overlay b { position: relative; font-size: 0.8rem; letter-spacing: 0.05em; }
 
-/* screen flash for the flying teleport */
+
 .teleport-flash {
   position: fixed;
   inset: 0;
@@ -1799,7 +1704,7 @@ body {
 }
 @keyframes teleport-flash { from { opacity: 1; } to { opacity: 0; } }
 
-/* move effect picker (setup page) */
+
 .effect-buttons { display: flex; gap: 0.6rem; margin-top: 0.4rem; }
 .effect-button {
   flex: 1;
@@ -1814,7 +1719,7 @@ body {
 }
 .effect-button.is-active { background: #ffffff; color: #000000; }
 
-/* teleport style picker (customise page) */
+
 .customise-style {
   position: absolute;
   left: 1.5rem;
@@ -1824,15 +1729,13 @@ body {
   letter-spacing: 0.15em;
 }
 .customise-style .effect-buttons { margin-top: 0.5rem; }
-/* on the white customise page the active style is outlined instead of white-on-white */
+
 .customise-style .effect-button { border-color: #000000; box-shadow: 3px 3px 0 #777777; }
 .customise-style .effect-button.is-active { background: #ffffff; color: #000000; border-color: #000000; box-shadow: inset 0 0 0 2px #000000, 3px 3px 0 #777777; }
 
-/* ==========================================
-   38. VOICE CHAT
-========================================== */
+/* VOICE CHAT */
 
-/* the object toolbar moves up to make room for the voice controls underneath it */
+
 .room-toolbar { bottom: 5.2rem; }
 .voice-panel {
   position: fixed;
@@ -1866,7 +1769,7 @@ body {
   text-shadow: 0 0 3px #ffffff, 0 0 3px #ffffff;
 }
 
-/* mic status on the name tag; the whole tag lights up white while that player is talking */
+
 .name-tag .tag-voice {
   margin-left: 0.5rem;
   padding: 0.1rem 0.35rem;
@@ -1884,9 +1787,7 @@ body {
   .room-toolbar { bottom: 4.4rem; }
 }
 
-/* ==========================================
-   39. HOME PAGE INFO BOX
-========================================== */
+/* HOME PAGE INFO BOX */
 
 .home-info {
   position: absolute;
@@ -1907,7 +1808,54 @@ body {
 .home-info p { margin: 0 0 0.6rem; }
 .home-info strong { display: block; letter-spacing: 0.12em; }
 @media (max-width: 640px) {
-  /* small screens: only the hint, so it stays clear of the buttons */
+
   .home-info { top: 0.4rem; left: 0.4rem; max-width: 10rem; font-size: 0.5rem; padding: 0.4rem 0.55rem; }
   .home-info p { display: none; }
+}
+
+/* DRAG AND DROP A MODEL */
+
+.drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+.drop-overlay::before {
+  content: '';
+  position: absolute;
+  inset: 1.25rem;
+  border: 4px dashed #ffffff;
+}
+.drop-overlay span {
+  position: relative;
+  padding: 1rem 1.5rem;
+  background: #000000;
+  color: #ffffff;
+  border: 3px solid #ffffff;
+  box-shadow: 4px 4px 0 #666666;
+  font-size: 0.9rem;
+  letter-spacing: 0.15em;
+  text-align: center;
+}
+.drop-note {
+  position: fixed;
+  top: 6rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 70;
+  max-width: min(32rem, calc(100% - 2rem));
+  padding: 0.7rem 1rem;
+  background: #000000;
+  color: #ffffff;
+  border: 3px solid #ffffff;
+  box-shadow: 4px 4px 0 #666666;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-align: center;
+  pointer-events: none;
 }

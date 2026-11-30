@@ -1,11 +1,6 @@
 import { STACKING } from './config';
 
-// ==========================================
 // STACKING
-// The server owns the real heights (server/server.js, "STACKING"); this copy lets the
-// placement hologram show where a cube will land. Keep the two in sync.
-// Cubes and planes rest on cubes and planes; everything else rests on planes (or the floor).
-// ==========================================
 
 export function footprint(object) {
   const half = 0.5 * object.scale;
@@ -21,7 +16,6 @@ function rectAxes(rect) {
   const sin = Math.sin(rect.angle);
   return [[cos, -sin], [sin, cos]];
 }
-// Separating-axis test for two (rotated) rectangles.
 export function footprintsOverlap(a, b) {
   const dx = b.x - a.x;
   const dz = b.z - a.z;
@@ -35,7 +29,6 @@ export function footprintsOverlap(a, b) {
   return true;
 }
 
-// Height of an object (planes and walls are sized in tiles, not scaled).
 export function objectHeight(object) {
   if (object.shape === 'plane') return STACKING.heights.plane;
   if (object.shape === 'wall') return object.size[1];
@@ -45,8 +38,6 @@ export function topOf(object) {
   return object.position[1] + objectHeight(object) / 2;
 }
 
-// Height of the surface a new `candidate` would land on (0 = the floor).
-// Cubes and planes rest on cubes and planes; everything else rests on planes only.
 export function restBase(candidate, others) {
   const print = footprint(candidate);
   const stacks = candidate.shape === 'cube' || candidate.shape === 'plane';
@@ -59,7 +50,6 @@ export function restBase(candidate, others) {
   return base;
 }
 
-// How high a standing player is at (x, z): on top of any plane under them.
 export function groundHeight(x, z, objects) {
   let height = 0;
   for (const object of objects) {

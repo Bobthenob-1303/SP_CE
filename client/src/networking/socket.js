@@ -1,6 +1,4 @@
-// ==========================================
-// VARIABLES — EDIT EVERYTHING HERE
-// ==========================================
+// VARIABLES
 const SOCKET = { url: import.meta.env.VITE_WS_URL || 'ws://localhost:3000' };
 
 export function connectSocket(onMessage, onStatus) {

@@ -2,18 +2,16 @@ const { WebSocketServer, WebSocket } = require('ws');
 const crypto = require('node:crypto');
 const http = require('node:http');
 
-// ==========================================
-// VARIABLES — EDIT EVERYTHING HERE
-// ==========================================
+// VARIABLES
 const SERVER = {
-  port: Number(process.env.PORT) || 3000, // hosting services (Render) tell us which port to use
-  version: 5,                 // the client checks this to spot an out-of-date server
+  port: Number(process.env.PORT) || 3000,
+  version: 5,
   maxPlayers: 4,
   codeLength: 6,
   alphabet: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
   maxObjects: 100,
-  maxMessageBytes: 8192,        // every message except a model upload
-  maxUploadBytes: 4_500_000,    // a model upload (base64 text)
+  maxMessageBytes: 8192,
+  maxUploadBytes: 4_500_000,
 };
 const PLAYER = {
   minSpeed: 2,
@@ -24,8 +22,8 @@ const PLAYER = {
   defaultScale: 1,
   maxMoveDistancePerSecond: 11,
   movementAllowance: 1.5,
-  startPositions: [[-2, 0, 0], [2, 0, 0], [0, 0, -2], [0, 0, 2]], // one per player slot
-  minTeleportGapMs: 100,         // spam guard; the real cooldown is the room's teleportCooldown setting
+  startPositions: [[-2, 0, 0], [2, 0, 0], [0, 0, -2], [0, 0, 2]],
+  minTeleportGapMs: 100,
   moveEffects: ['squash', 'fade', 'fly'],
   defaultMoveEffect: 'squash',
   maxNameLength: 16,
@@ -35,27 +33,25 @@ const OBJECT = {
   allowedShapes: ['cube', 'sphere', 'pyramid', 'hexagon', 'plane', 'wall', 'model'],
   defaultScale: 1,
   minScale: 0.3,
-  maxScale: 3,
-  heights: { cube: 1, sphere: 1, pyramid: 1.2, hexagon: 0.6, plane: 0.1, model: 1 }, // plane height is not scaled
+  maxScale: 5,
+  heights: { cube: 1, sphere: 1, pyramid: 1.2, hexagon: 0.6, plane: 0.1, model: 1 },
   defaultColors: {
     cube: '#ed8358', sphere: '#6a9ddd', pyramid: '#9f81ce', hexagon: '#6fbf8b', plane: '#d9c36a', wall: '#8fb7d6',
   },
-  planeTiles: [2, 400],        // width / depth of a plane, in whole tiles
+  planeTiles: [2, 400],
   defaultPlaneTiles: [4, 4],
-  defaultWallTiles: [4, 3],    // a wall is [width, height] in tiles
+  defaultWallTiles: [4, 3],
   wallThickness: 0.1,
   maxRotation: 1000,
   pyramidRadius: 0.7,
-  stackEpsilon: 0.02, // footprints must overlap by more than this to count as stacked
+  stackEpsilon: 0.02,
 };
-// Custom models: GLB files shared with the room.
 const MODEL = {
   maxPerRoom: 6,
-  maxBase64Chars: 4_200_000,   // about 3 MB of file
+  maxBase64Chars: 4_200_000,
   maxNameLength: 40,
-  magicBase64: 'Z2xURg',       // every .glb starts with the bytes "glTF"
+  magicBase64: 'Z2xURg',
 };
-// Character look: the shapes allowed for each body part (keep in sync with client/src/components/avatarParts.js).
 const APPEARANCE = {
   shapes: {
     head: ['box', 'sphere', 'rounded', 'bevel', 'triangle', 'hexagon'],
@@ -66,10 +62,9 @@ const APPEARANCE = {
   },
   colors: { head: '#255255', torso: '#ff0000', arms: '#d9d9d9', legs: '#d9d9d9', hat: '#d9d9d9' },
 };
-// Space settings only the room creator can change.
 const SPACE = {
   defaults: {
-    floorSize: 40,              // tiles along each side of the square floor
+    floorSize: 40,
     backgroundColor: '#ffffff',
     floorColor: '#eeeeee',
     allowRotation: true,
@@ -81,21 +76,17 @@ const SPACE = {
     gridMovement: true,
     showGrid: true,
     brightness: 1,
-    teleportCooldown: 5,        // seconds between teleports
+    teleportCooldown: 5,
   },
   ranges: { floorSize: [10, 400], brightness: [0.4, 1.6], teleportCooldown: [0, 60] },
   integers: ['floorSize', 'teleportCooldown'],
 };
 
-// ==========================================
 // STATE
-// ==========================================
-const rooms = new Map(); // room code -> { code, ownerId, players, objects, space, models }
+const rooms = new Map();
 const TAU = Math.PI * 2;
 
-// ==========================================
 // HELPERS
-// ==========================================
 function finiteNumber(value, min, max) {
   return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
 }
@@ -108,8 +99,6 @@ function normalizeAngle(angle) {
   return ((angle % TAU) + TAU) % TAU;
 }
 
-// The floor is `size` x `size` tiles. Tile centres are whole numbers, from `min` to `max`.
-// (An even size sits half a tile off-centre so every tile is whole.)
 function floorBounds(size) {
   const min = -Math.floor((size - 1) / 2);
   return { min, max: min + size - 1 };
@@ -150,9 +139,7 @@ function generateCode() {
   return code;
 }
 
-// ==========================================
 // ROOMS
-// ==========================================
 function getRoom(socket) {
   const room = rooms.get(socket.roomCode);
   return room && room.players.has(socket) ? room : null;
@@ -162,7 +149,6 @@ function isOwner(socket, room) {
   return room.ownerId === socket.playerId;
 }
 
-// Always returns a complete, valid look: anything missing or wrong falls back to the default.
 function cleanAppearance(value) {
   const result = {};
   for (const [part, shapes] of Object.entries(APPEARANCE.shapes)) {
@@ -175,7 +161,6 @@ function cleanAppearance(value) {
   return result;
 }
 
-// Usernames: letters, numbers, spaces and . _ - only, up to 16 characters.
 function cleanName(value) {
   const text = typeof value === 'string'
     ? value.replace(/[^\w .-]/g, '').replace(/\s+/g, ' ').trim().slice(0, PLAYER.maxNameLength).trim() : '';
@@ -217,7 +202,6 @@ function leaveRoom(socket) {
   if (!room) return;
   room.players.delete(socket);
   if (room.players.size === 0) { rooms.delete(room.code); return; }
-  // If the creator leaves, the next player becomes the admin.
   if (room.ownerId === socket.playerId) room.ownerId = [...room.players][0].playerId;
   roomUpdate(room);
 }
@@ -233,7 +217,6 @@ function joinRoom(socket, code, name) {
   socket.roomCode = code;
   socket.entered = false;
   const bounds = roomBounds(room);
-  // Start on the first spot nobody is standing on.
   const free = PLAYER.startPositions.find(spot => ![...room.players].some(other =>
     Math.hypot(other.position[0] - spot[0], other.position[2] - spot[2]) < 1)) || PLAYER.startPositions[0];
   socket.position = free.map((value, axis) => (axis === 1 ? 0 : clampNumber(value, bounds.min, bounds.max)));
@@ -260,9 +243,7 @@ function createRoom(socket, name) {
   joinRoom(socket, code, name);
 }
 
-// ==========================================
 // PLAYERS
-// ==========================================
 function updateSettings(socket, data) {
   const room = getRoom(socket);
   if (!room || socket.entered) return;
@@ -290,7 +271,6 @@ function enterRoom(socket) {
   roomUpdate(room);
 }
 
-// Teleport: jump straight to a spot on the floor (the normal speed check would refuse it).
 function teleportPlayer(socket, data) {
   const room = getRoom(socket);
   if (!room || !socket.entered || !validXZ(data.position, roomBounds(room))) return;
@@ -298,7 +278,7 @@ function teleportPlayer(socket, data) {
   const cooldownMs = room.space.teleportCooldown * 1000;
   const sinceLast = now - (socket.lastTeleportAt || 0);
   if (sinceLast < PLAYER.minTeleportGapMs) return;
-  if (sinceLast < cooldownMs - 250) { // a little slack for network delay
+  if (sinceLast < cooldownMs - 250) {
     return send(socket, 'ERROR', { message: 'Teleport is still cooling down.' });
   }
   socket.lastTeleportAt = now;
@@ -307,8 +287,6 @@ function teleportPlayer(socket, data) {
   broadcast(room, 'PLAYER_MOVED', { playerId: socket.playerId, position: socket.position });
 }
 
-// Voice chat: the audio goes straight between players (WebRTC); the server only keeps track of who
-// has voice on / muted and passes the connection setup messages along.
 function setVoice(socket, data) {
   const room = getRoom(socket);
   if (!room || !socket.entered) return;
@@ -341,9 +319,7 @@ function movePlayer(socket, data) {
   broadcast(room, 'PLAYER_MOVED', { playerId: socket.playerId, position: socket.position });
 }
 
-// ==========================================
-// SPACE SETTINGS (room creator only)
-// ==========================================
+// SPACE SETTINGS
 function validSpaceValue(key, value) {
   const fallback = SPACE.defaults[key];
   if (typeof fallback === 'boolean') return typeof value === 'boolean';
@@ -368,7 +344,7 @@ function updateSpace(socket, data) {
   }
   const floorChanged = next.floorSize !== room.space.floorSize;
   room.space = next;
-  if (!next.allowVoiceChat) { // voice chat switched off: everyone's microphone goes off
+  if (!next.allowVoiceChat) {
     for (const player of room.players) {
       if (!player.voice?.on) continue;
       player.voice = { on: false, muted: false };
@@ -378,7 +354,6 @@ function updateSpace(socket, data) {
   broadcast(room, 'SPACE_UPDATED', { space: room.space, by: socket.playerId });
   if (floorChanged) fitToFloor(room);
 }
-// After the floor changes size, pulls players and objects that are now outside it back in.
 function fitToFloor(room) {
   const bounds = roomBounds(room);
   for (const player of room.players) {
@@ -402,14 +377,7 @@ function fitToFloor(room) {
   broadcastObjects(room, affected);
 }
 
-// ==========================================
 // STACKING
-// An object rests on top of the highest object *earlier in the list* whose footprint it overlaps.
-// Moving an object sends it to the end of the list, so it lands on top of whatever is under it,
-// and anything that was resting on it falls. Keep in sync with client/src/components/scene/stacking.js.
-// ==========================================
-// Cubes and planes rest on cubes and planes. Every other shape (and walls) rests on planes only,
-// so nothing sinks into a plane.
 function footprint(object) {
   const half = 0.5 * object.scale;
   let halfX = half;
@@ -444,10 +412,9 @@ function objectHeight(object) {
   return OBJECT.heights[object.shape] * object.scale;
 }
 
-// Recomputes every object's height. Returns the objects whose height changed.
 function settleObjects(objects) {
   const changed = [];
-  const surfaces = []; // { print, top, shape } of the cubes and planes seen so far, in list order
+  const surfaces = [];
   for (const object of objects) {
     const height = objectHeight(object);
     const print = footprint(object);
@@ -470,9 +437,7 @@ function broadcastObjects(room, objects) {
   }
 }
 
-// ==========================================
 // OBJECTS
-// ==========================================
 function addObject(socket, data) {
   const room = getRoom(socket);
   if (!room || !socket.entered || !OBJECT.allowedShapes.includes(data.shape)) return;
@@ -514,7 +479,7 @@ function addObject(socket, data) {
   if (data.shape === 'plane') object.size = [...OBJECT.defaultPlaneTiles];
   if (data.shape === 'wall') object.size = [...OBJECT.defaultWallTiles];
   room.objects.push(object);
-  settleObjects(room.objects); // it is last in the list, so only its own height can change
+  settleObjects(room.objects);
   broadcast(room, 'OBJECT_ADDED', { object });
 }
 
@@ -545,7 +510,6 @@ function updateObject(socket, data) {
   if (data.position !== undefined) {
     object.position[0] = data.position[0];
     object.position[2] = data.position[2];
-    // A moved object lands on top of whatever it is dropped onto.
     room.objects.splice(room.objects.indexOf(object), 1);
     room.objects.push(object);
   }
@@ -576,7 +540,6 @@ function uploadModel(socket, data) {
   broadcast(room, 'MODEL_ADDED', { model });
 }
 
-// Copies an object exactly, one tile forward (towards -z, the way W walks).
 function duplicateObject(socket, data) {
   const room = getRoom(socket);
   if (!room || !socket.entered) return;
@@ -607,12 +570,10 @@ function deleteObject(socket, data) {
   if (i < 0) return;
   room.objects.splice(i, 1);
   broadcast(room, 'OBJECT_DELETED', { id: data.id });
-  broadcastObjects(room, settleObjects(room.objects)); // anything that was resting on it falls
+  broadcastObjects(room, settleObjects(room.objects));
 }
 
-// ==========================================
 // MESSAGES
-// ==========================================
 function validRoomCode(code) {
   return typeof code === 'string' && new RegExp(`^[A-Z]{${SERVER.codeLength}}$`).test(code);
 }
@@ -639,10 +600,7 @@ function handleMessage(socket, data) {
   }
 }
 
-// ==========================================
 // SERVER
-// ==========================================
-// A plain web page on the same port lets Render (and you) check that the server is awake.
 const httpServer = http.createServer((request, response) => {
   response.writeHead(200, { 'Content-Type': 'text/plain' });
   response.end('SP_CE server is running');

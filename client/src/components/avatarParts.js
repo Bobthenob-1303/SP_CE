@@ -1,12 +1,5 @@
-// ==========================================
-// CHARACTER PARTS — EDIT EVERYTHING HERE
-// Every part of the character, the shapes you can pick for it and its default colour.
-// To add a shape: add { id, label } to a part's `options`, build it in Avatar.jsx (makeGeometry)
-// and add the id to the same part in server/server.js (APPEARANCE).
-// ==========================================
+// PARTS
 
-// The order parts appear in (and are saved in).
-// How the character moves and teleports (must match the server's list).
 export const MOVE_EFFECTS = [
   { id: 'squash', label: 'SQUASH' },
   { id: 'fade', label: 'FADE' },
@@ -73,7 +66,6 @@ export const DEFAULT_APPEARANCE = Object.fromEntries(PART_ORDER.map(part => [
 
 const isColor = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
 
-// Turns anything (saved data, a message from the server) into a complete, valid appearance.
 export function normalizeAppearance(value) {
   const result = {};
   for (const part of PART_ORDER) {
@@ -88,7 +80,6 @@ export function normalizeAppearance(value) {
   return result;
 }
 
-// The next (step = 1) or previous (step = -1) shape for a part, wrapping round.
 export function cycleShape(part, current, step) {
   const options = AVATAR_PARTS[part].options;
   const index = options.findIndex(option => option.id === current);

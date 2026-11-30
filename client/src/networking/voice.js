@@ -1,13 +1,7 @@
 import { VOICE } from '../components/scene/config';
 
-// ==========================================
-// VOICE CHAT
-// Every player with voice on connects straight to every other one (WebRTC), so a room of up to
-// 4 is at most 3 connections each. The game server only passes the setup messages along.
-// Each remote voice goes through its own gain node, which is how distance changes the volume.
-// ==========================================
+// VOICE
 
-// Volume (0-1) of someone `distance` tiles away, blended between the points in VOICE.curve.
 export function volumeAt(distance) {
   const { curve } = VOICE;
   if (distance <= curve[0][0]) return curve[0][1];
@@ -30,7 +24,7 @@ function rms(analyser, buffer) {
 
 class VoiceChat {
   constructor() {
-    this.sendSignal = () => {};   // (to, signal) => void, set by App
+    this.sendSignal = () => {};
     this.myId = null;
     this.on = false;
     this.muted = false;
@@ -38,8 +32,8 @@ class VoiceChat {
     this.context = null;
     this.analyser = null;
     this.buffer = null;
-    this.peers = new Map();       // player id -> { connection, gain, analyser, audio, volume, queued }
-    this.cache = new Map();       // player id -> { time, level }
+    this.peers = new Map();
+    this.cache = new Map();
   }
 
   configure({ sendSignal, myId }) {
@@ -47,19 +41,18 @@ class VoiceChat {
     if (myId !== undefined) this.myId = myId;
   }
 
-  // Asks for the microphone. Throws if it is refused.
   async start() {
     if (this.on) return;
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('THIS BROWSER CANNOT USE A MICROPHONE HERE (NEEDS HTTPS OR LOCALHOST)');
     this.stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
     });
-    this.context = new AudioContext({ latencyHint: 'playback' }); // lowest CPU use
+    this.context = new AudioContext({ latencyHint: 'playback' });
     this.context.resume().catch(() => {});
     this.analyser = this.context.createAnalyser();
     this.analyser.fftSize = 512;
     this.buffer = new Float32Array(this.analyser.fftSize);
-    this.context.createMediaStreamSource(this.stream).connect(this.analyser); // measured, not played back
+    this.context.createMediaStreamSource(this.stream).connect(this.analyser);
     this.on = true;
     this.muted = false;
   }
@@ -81,7 +74,6 @@ class VoiceChat {
     this.stream?.getAudioTracks().forEach(track => { track.enabled = !muted; });
   }
 
-  // Keeps the connections matching who has voice on. The player with the lower id makes the offer.
   sync(players, myId, allowed) {
     this.myId = myId;
     if (!this.on) return;
@@ -97,7 +89,7 @@ class VoiceChat {
     const peer = { connection, gain: null, analyser: null, audio: null, volume: 0, queued: [], buffer: null };
     this.peers.set(id, peer);
     this.stream.getTracks().forEach(track => connection.addTrack(track, this.stream));
-    for (const sender of connection.getSenders()) { // speech does not need more than this
+    for (const sender of connection.getSenders()) {
       const parameters = sender.getParameters();
       parameters.encodings = [{ ...(parameters.encodings?.[0] || {}), maxBitrate: VOICE.maxBitrate }];
       sender.setParameters(parameters).catch(() => {});
@@ -105,7 +97,6 @@ class VoiceChat {
     connection.onicecandidate = event => { if (event.candidate) this.sendSignal(id, { candidate: event.candidate }); };
     connection.ontrack = event => {
       const [stream] = event.streams;
-      // Chrome only delivers a remote stream to Web Audio if a media element is also holding it.
       peer.audio = new Audio();
       peer.audio.srcObject = stream;
       peer.audio.muted = true;
@@ -116,7 +107,7 @@ class VoiceChat {
       peer.buffer = new Float32Array(peer.analyser.fftSize);
       peer.gain = this.context.createGain();
       peer.gain.gain.value = peer.volume;
-      source.connect(peer.analyser); // the talking level ignores distance
+      source.connect(peer.analyser);
       source.connect(peer.gain);
       peer.gain.connect(this.context.destination);
     };
@@ -148,7 +139,7 @@ class VoiceChat {
     if (!this.on || !signal) return;
     try {
       if (signal.description?.type === 'offer') {
-        this.closePeer(from); // a new offer always means a fresh connection
+        this.closePeer(from);
         const peer = this.openPeer(from, false);
         await peer.connection.setRemoteDescription(signal.description);
         for (const candidate of peer.queued.splice(0)) await peer.connection.addIceCandidate(candidate);
@@ -175,7 +166,6 @@ class VoiceChat {
     if (peer.gain) peer.gain.gain.setTargetAtTime(volume, this.context.currentTime, 0.05);
   }
 
-  // How loud a player is talking right now (0 = silent), whatever the distance.
   level(id) {
     if (!this.on) return 0;
     const now = performance.now();
@@ -194,4 +184,4 @@ class VoiceChat {
 }
 
 export const voice = new VoiceChat();
-if (typeof window !== 'undefined') window.__voice = voice; // handy for debugging in the console
+if (typeof window !== 'undefined') window.__voice = voice;

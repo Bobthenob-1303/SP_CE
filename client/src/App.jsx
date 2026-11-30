@@ -9,9 +9,7 @@ import Room from './components/Room';
 import { connectSocket, sendMessage } from './networking/socket';
 import { voice } from './networking/voice';
 
-// ==========================================
-// VARIABLES — EDIT EVERYTHING HERE
-// ==========================================
+// VARIABLES
 const BUTTONS = { create: 'Create Room', join: 'Join Room', back: 'Back' };
 const INFO = {
   about: 'A shared 3D room for up to 4 people. Create a room or join one with a code, then build, explore and talk together.',
@@ -20,13 +18,11 @@ const INFO = {
 const TITLE = { left: ['S', 'P'], right: ['C', 'E'] };
 const LOBBY = { codeLength: 6, joinTitle: 'JOIN ROOM', codePlaceholder: 'ROOM CODE' };
 const TRANSITION = { durationMs: 380 };
-const CIRCLE = { startScale: 0.03, durationMs: 320 }; // the white circle that opens the customiser
+const CIRCLE = { startScale: 0.03, durationMs: 320 };
 
-// Your avatar: ranges must match the server.
 const PLAYER = { speed: 4, avatarScale: 1, minSpeed: 2, maxSpeed: 8, minScale: 0.6, maxScale: 1.3, nameLength: 16 };
-const STORAGE_KEY = 'sp_ce_avatar'; // where the avatar profile is remembered in the browser
+const STORAGE_KEY = 'sp_ce_avatar';
 
-// Used until the server sends the real room settings (must match the server defaults).
 const SPACE_DEFAULTS = {
   floorSize: 40,
   backgroundColor: '#ffffff', floorColor: '#eeeeee',
@@ -34,13 +30,10 @@ const SPACE_DEFAULTS = {
   guestsCanPlace: true, guestsCanDelete: true, snapToGrid: true, gridMovement: true, showGrid: true,
   brightness: 1, teleportCooldown: 5,
 };
-const SERVER_VERSION = 5; // must match SERVER.version in the server
+const SERVER_VERSION = 5;
 const OUTDATED_SERVER = 'SERVER IS OUT OF DATE. STOP IT AND RUN node server.js AGAIN (NAMES, TELEPORT AND MOVE EFFECTS NEED THE NEW SERVER).';
 
-// ==========================================
-// SAVED AVATAR PROFILE
-// Speed and size are remembered, so the home page shows your customised character.
-// ==========================================
+// PROFILE
 function loadProfile() {
   const clamp = (value, min, max, fallback) =>
     Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
@@ -56,12 +49,10 @@ function loadProfile() {
   } catch { return { speed: PLAYER.speed, avatarScale: PLAYER.avatarScale, appearance: DEFAULT_APPEARANCE, name: '', moveEffect: 'squash' }; }
 }
 function saveProfile(profile) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(profile)); } catch { /* storage unavailable */ }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(profile)); } catch {  }
 }
 
-// ==========================================
-// HOMEPAGE COMPONENTS
-// ==========================================
+// HOMEPAGE
 function TopButtons({ onCreate, onJoin, connected }) {
   return <div className="top-buttons">
     <button className="menu-button" onClick={onCreate} disabled={!connected}>{BUTTONS.create}</button>
@@ -82,9 +73,7 @@ function Avatar({ scale, appearance, onSelect }) {
 function ConnectionStatus({ status }) { return <div className="connection-status">Server: {status}</div>; }
 function ErrorMessage({ error }) { return error ? <div className="error-message">{error}</div> : null; }
 
-// ==========================================
 // JOIN MENU
-// ==========================================
 function JoinMenu({ onJoin, onBack }) {
   const [code, setCode] = useState('');
   function submit(event) {
@@ -101,9 +90,7 @@ function JoinMenu({ onJoin, onBack }) {
   </form></div>;
 }
 
-// ==========================================
-// PAGE COMPONENTS
-// ==========================================
+// PAGES
 function OutdatedNotice() { return <div className="error-message">{OUTDATED_SERVER}</div>; }
 function HomePage({ status, error, avatarScale, appearance, onCustomise, onCreate, onJoin, showJoin, onJoinCode, onBack }) {
   return <main className="app">
@@ -124,9 +111,7 @@ function WhiteTransition({ visible }) {
   return <div className={`white-transition${visible ? ' is-visible' : ''}`} aria-hidden="true" />;
 }
 
-// ==========================================
 // MAIN BODY
-// ==========================================
 function App() {
   const socketRef = useRef(null);
   const timersRef = useRef([]);
@@ -137,17 +122,17 @@ function App() {
   const [myId, setMyId] = useState(null);
   const [players, setPlayers] = useState([]);
   const [objects, setObjects] = useState([]);
-  const [models, setModels] = useState(() => new Map()); // custom models in this room, shared by the server
+  const [models, setModels] = useState(() => new Map());
   const [settings, setSettings] = useState(loadProfile);
   const [outdated, setOutdated] = useState(false);
   const [space, setSpace] = useState({ ...SPACE_DEFAULTS });
   const [ownerId, setOwnerId] = useState(null);
   const [showJoin, setShowJoin] = useState(false);
-  const [pending, setPending] = useState(null); // what the username page is for: { type: 'create' } or { type: 'join', code }
-  const [circle, setCircle] = useState(null); // { x, y, radius, grow } while the white circle is opening
+  const [pending, setPending] = useState(null);
+  const [circle, setCircle] = useState(null);
   const [error, setError] = useState('');
-  const [voiceUi, setVoiceUi] = useState({ on: false, muted: false, error: '' }); // your own voice chat state
-  useEffect(() => { // messages like "teleport is cooling down" go away by themselves
+  const [voiceUi, setVoiceUi] = useState({ on: false, muted: false, error: '' });
+  useEffect(() => {
     if (!error) return undefined;
     const timer = setTimeout(() => setError(''), 3500);
     return () => clearTimeout(timer);
@@ -157,7 +142,6 @@ function App() {
   const settingsRef = useRef(settings);
   const myIdRef = useRef(null);
 
-  // FADE TO WHITE, CHANGE PAGE, FADE BACK OUT
   function navigate(nextPage) {
     if (transitioningRef.current || pageRef.current === nextPage) return;
     transitioningRef.current = true;
@@ -165,7 +149,6 @@ function App() {
     const timer = window.setTimeout(() => {
       pageRef.current = nextPage;
       setPage(nextPage);
-      // Separate paint before reversing the overlay.
       const afterPaint = window.setTimeout(() => {
         setFade(false);
         const finish = window.setTimeout(() => { transitioningRef.current = false; }, TRANSITION.durationMs);
@@ -196,7 +179,6 @@ function App() {
           voice.configure({ myId: message.playerId });
           setOwnerId(message.ownerId);
           setSpace({ ...SPACE_DEFAULTS, ...message.space });
-          // Keep your saved avatar and tell the server about it.
           sendMessage(socketRef.current, 'SET_PLAYER_SETTINGS', settingsRef.current);
           setOutdated(!message.space || message.version !== SERVER_VERSION);
           setError('');
@@ -210,7 +192,6 @@ function App() {
           if (message.ownerId) setOwnerId(message.ownerId);
           break;
         case 'SPACE_UPDATED':
-          // The sender already updated locally; applying the echo would make sliders flicker.
           if (message.by !== myIdRef.current) setSpace({ ...SPACE_DEFAULTS, ...message.space });
           break;
         case 'ENTERED_ROOM':
@@ -264,10 +245,7 @@ function App() {
     };
   }, []);
 
-  // ========================================
   // ROOM ACTIONS
-  // ========================================
-  // Create and Join both go through the username page first.
   function createRoom() { setError(''); setPending({ type: 'create' }); navigate('username'); }
   function joinRoom(code) { setError(''); setPending({ type: 'join', code }); setShowJoin(false); navigate('username'); }
   function submitUsername(name) {
@@ -279,7 +257,7 @@ function App() {
     if (pending?.type === 'join') sendMessage(socketRef.current, 'JOIN_ROOM', { code: pending.code, name });
     else sendMessage(socketRef.current, 'CREATE_ROOM', { name });
   }
-  // ---------- voice chat ----------
+  // VOICE
   function stopVoice() {
     voice.stop();
     setVoiceUi({ on: false, muted: false, error: '' });
@@ -307,7 +285,7 @@ function App() {
     setVoiceUi(current => ({ ...current, muted }));
     sendMessage(socketRef.current, 'SET_VOICE', { on: true, muted });
   }
-  useEffect(() => { // the room creator can switch voice chat off for everyone
+  useEffect(() => {
     if (!space.allowVoiceChat && voiceUi.on) stopVoice();
   }, [space.allowVoiceChat]);
 
@@ -327,7 +305,6 @@ function App() {
     saveProfile({ speed: next.speed, avatarScale: next.avatarScale, appearance: next.appearance, name: next.name, moveEffect: next.moveEffect });
     sendMessage(socketRef.current, 'SET_PLAYER_SETTINGS', next);
   }
-  // Changes the shape and / or colour of one body part. Saved on this device and sent to the room.
   function changeAppearance(part, changes) {
     const current = settingsRef.current;
     const next = { ...current, appearance: { ...current.appearance, [part]: { ...current.appearance[part], ...changes } } };
@@ -342,8 +319,6 @@ function App() {
     setSettings(next);
     saveProfile({ speed: next.speed, avatarScale: next.avatarScale, appearance: next.appearance, name: next.name, moveEffect: next.moveEffect });
   }
-  // A small white circle grows out of the click until it covers the screen, then the white
-  // customisation page is shown underneath it.
   function openCustomise({ x, y }) {
     if (transitioningRef.current || pageRef.current !== 'home') return;
     transitioningRef.current = true;
@@ -356,7 +331,6 @@ function App() {
     setPage('customise');
     window.setTimeout(() => { setCircle(null); transitioningRef.current = false; }, 60);
   }
-  // Only the room creator is accepted by the server; the UI disables these controls for everyone else.
   function changeSpace(name, value) {
     setSpace(current => ({ ...current, [name]: value }));
     sendMessage(socketRef.current, 'SET_SPACE_SETTINGS', { changes: { [name]: value } });
@@ -366,10 +340,7 @@ function App() {
     sendMessage(socketRef.current, 'ENTER_ROOM');
   }
 
-  // ========================================
-  // SHARED WORLD ACTIONS
-  // ========================================
-  // `extra` carries the placement: { position: [x, 0, z], rotation }
+  // WORLD ACTIONS
   function addObject(shape, extra = {}) { setError(''); sendMessage(socketRef.current, 'ADD_OBJECT', { shape, ...extra }); }
   function duplicateObject(id) { setError(''); sendMessage(socketRef.current, 'DUPLICATE_OBJECT', { id }); }
   function uploadModel(model) { sendMessage(socketRef.current, 'UPLOAD_MODEL', model); }
@@ -378,9 +349,7 @@ function App() {
   function teleportPlayer(position) { sendMessage(socketRef.current, 'PLAYER_TELEPORT', { position }); }
   function movePlayer(position) { sendMessage(socketRef.current, 'PLAYER_MOVE', { position }); }
 
-  // ========================================
   // MAIN RENDER
-  // ========================================
   return <>
     {page === 'home' && <HomePage status={status} error={error} avatarScale={settings.avatarScale}
       appearance={settings.appearance} onCustomise={openCustomise}

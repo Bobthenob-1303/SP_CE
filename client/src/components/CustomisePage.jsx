@@ -5,9 +5,7 @@ import * as THREE from 'three';
 import Character, { partAnchor } from './Avatar';
 import { AVATAR_PARTS, MOVE_EFFECTS, cycleShape, normalizeAppearance } from './avatarParts';
 
-// ==========================================
-// VARIABLES — EDIT EVERYTHING HERE
-// ==========================================
+// VARIABLES
 const VIEW = {
   cameraPosition: [0, 0.8, 7.5],
   fov: 40,
@@ -15,21 +13,20 @@ const VIEW = {
   ambientIntensity: 2,
   keyIntensity: 3,
   keyPosition: [5, 5, 5],
-  minPolar: 60,              // degrees: how far up / down you can orbit
+  minPolar: 60,
   maxPolar: 105,
   rotateSpeed: 0.6,
 };
 const PANEL = {
-  sideOffset: 90,            // px between the part and its panel
-  edge: 12,                  // px kept free at the edges of the screen
+  sideOffset: 90,
+  edge: 12,
 };
-// The little squash when a shape is changed: the character is pressed down, then springs back.
 const SQUASH = {
-  amount: 0.22,              // how much shorter it gets at first (0.22 = 22%)
-  bulge: 0.6,                // how much wider it gets, relative to the squash
-  stiffness: 320,            // spring: higher = snappier
-  damping: 14,               // spring: lower = more bounce
-  feetY: -1.14,              // height of the character's feet, so it squashes down onto the floor
+  amount: 0.22,
+  bulge: 0.6,
+  stiffness: 320,
+  damping: 14,
+  feetY: -1.14,
 };
 const LABELS = {
   title: 'CHARACTER',
@@ -38,9 +35,7 @@ const LABELS = {
   hint: 'HOVER A PART · CLICK ‹ › TO CHANGE ITS SHAPE · DRAG TO TURN',
 };
 
-// ==========================================
-// SQUASH: wraps the character; every time `trigger` changes it squashes and bounces back
-// ==========================================
+// SQUASH
 function SquashBounce({ trigger, children }) {
   const group = useRef(null);
   const spring = useRef({ squash: 0, velocity: 0 });
@@ -62,9 +57,7 @@ function SquashBounce({ trigger, children }) {
   </group>;
 }
 
-// ==========================================
-// 3D PART: keeps the panel next to the hovered part
-// ==========================================
+// 3D PART
 function PanelTracker({ part, panelRef }) {
   const point = useRef(new THREE.Vector3());
   useFrame(({ camera, size }) => {
@@ -86,10 +79,8 @@ function PanelTracker({ part, panelRef }) {
   return null;
 }
 
-// ==========================================
-// PANEL: ‹ shape › and the colour of the hovered part
-// ==========================================
-function PartPanel({ part, look, panelRef, onChange }) { // onChange also triggers the squash
+// PANEL
+function PartPanel({ part, look, panelRef, onChange }) {
   const config = AVATAR_PARTS[part];
   const index = config.options.findIndex(option => option.id === look[part].shape);
   const option = config.options[index];
@@ -107,21 +98,19 @@ function PartPanel({ part, look, panelRef, onChange }) { // onChange also trigge
   );
 }
 
-// ==========================================
 // PAGE
-// ==========================================
 function CustomisePage({ appearance, moveEffect, onMoveEffect, onChange, onReset, onBack }) {
-  const [focus, setFocus] = useState(null);     // the part last hovered; its panel stays open so you can reach it
-  const [hovered, setHovered] = useState(null); // the part under the cursor right now (glows)
+  const [focus, setFocus] = useState(null);
+  const [hovered, setHovered] = useState(null);
   const panelRef = useRef(null);
-  const [bounce, setBounce] = useState(0);     // counts shape changes, to trigger the squash
+  const [bounce, setBounce] = useState(0);
   const look = normalizeAppearance(appearance);
   const change = (part, changes) => {
     onChange(part, changes);
     if (changes.shape) setBounce(count => count + 1);
   };
 
-  useEffect(() => { // ← → change the shape of the focused part
+  useEffect(() => {
     function onKeyDown(event) {
       if (!focus || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName || '')) return;
@@ -139,7 +128,7 @@ function CustomisePage({ appearance, moveEffect, onMoveEffect, onChange, onReset
         <button type="button" onClick={onReset}>{LABELS.reset}</button>
       </header>
       <Canvas className="customise-canvas" camera={{ position: VIEW.cameraPosition, fov: VIEW.fov }}
-        onPointerMissed={() => { /* the panel stays open until another part is hovered */ }}>
+        onPointerMissed={() => {  }}>
         <ambientLight intensity={VIEW.ambientIntensity} />
         <directionalLight position={VIEW.keyPosition} intensity={VIEW.keyIntensity} />
         <SquashBounce trigger={bounce}>

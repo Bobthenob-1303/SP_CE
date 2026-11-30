@@ -6,9 +6,7 @@ import { OrbitControls } from '@react-three/drei';
 import Character from './Avatar';
 import { ROOM } from './scene/config';
 
-// ==========================================
-// VARIABLES — EDIT EVERYTHING HERE
-// ==========================================
+// VARIABLES
 const PREVIEW = {
   cameraPosition: [0, 1.1, 6.5],
   fov: 42,
@@ -17,18 +15,17 @@ const PREVIEW = {
   keyIntensity: 3,
   keyPosition: [5, 5, 5],
 };
-// Space preview: a small floor that grows with the floor size setting.
 const FLOOR_PREVIEW = {
-  smallest: 1.6,            // plane width (world units) at the minimum floor size
-  largest: 8,               // plane width at the maximum floor size
-  growSpeed: 8,             // how quickly the plane eases to a new size
-  maxGridLines: 100,        // grid lines are capped so a huge floor stays readable
+  smallest: 1.6,
+  largest: 8,
+  growSpeed: 8,
+  maxGridLines: 100,
   gridContrast: 0.12,
   cameraPosition: [0, 8, 12],
-  floorY: -0.9,             // height of the plane in the preview
-  feetOffset: 0.9,          // distance from the character's centre down to its feet
+  floorY: -0.9,
+  feetOffset: 0.9,
   target: [0, -0.9, 0],
-  avatarScale: 0.45,        // the character is shrunk so the floor can be seen beside it
+  avatarScale: 0.45,
 };
 const LABELS = {
   heading: 'BEFORE YOU ENTER',
@@ -44,12 +41,10 @@ const TABS = [
   { id: 'avatar', label: LABELS.tabAvatar },
   { id: 'space', label: LABELS.tabSpace },
 ];
-// Personal settings: every player sets their own.
 const AVATAR_SLIDERS = [
   { name: 'speed', label: 'MOVE SPEED', min: 2, max: 8, step: 0.5, digits: 1 },
   { name: 'avatarScale', label: 'AVATAR SIZE', min: 0.6, max: 1.3, step: 0.05, digits: 2 },
 ];
-// Room settings: only the creator can change these.
 const FLOOR_SIZE = {
   name: 'floorSize', label: 'FLOOR SIZE', min: 10, max: 400, step: 1,
   format: value => `${value} × ${value} TILES`,
@@ -73,9 +68,7 @@ const SPACE_SLIDERS = [
   { name: 'brightness', label: 'ROOM BRIGHTNESS', min: 0.4, max: 1.6, step: 0.1, digits: 1 },
 ];
 
-// ==========================================
 // COMPONENTS
-// ==========================================
 function previewWidth(size) {
   const t = Math.sqrt((size - FLOOR_SIZE.min) / (FLOOR_SIZE.max - FLOOR_SIZE.min));
   return FLOOR_PREVIEW.smallest + (FLOOR_PREVIEW.largest - FLOOR_PREVIEW.smallest) * t;

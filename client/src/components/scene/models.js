@@ -3,15 +3,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MODELS } from './config';
 
-// ==========================================
-// CUSTOM MODELS (.glb)
-// Two separate things live here:
-//  - the LIBRARY: models you uploaded, remembered in this browser (IndexedDB) so they are still
-//    in your catalogue next time;
-//  - the ROOM models: copies shared through the server so both players can see a placed model.
-// ==========================================
+// MODELS
 
-// ---------- helpers ----------
+// HELPERS
 export function bufferToBase64(buffer) {
   const bytes = new Uint8Array(buffer);
   let text = '';
@@ -30,7 +24,6 @@ function parseGlb(buffer) {
   return new Promise((resolve, reject) => new GLTFLoader().parse(buffer, '', resolve, reject));
 }
 
-// Scales the model so its longest side is MODELS.fitSize, centres it on x / z and puts its base on y = 0.
 function normalise(scene) {
   const box = new THREE.Box3().setFromObject(scene);
   const size = box.getSize(new THREE.Vector3());
@@ -46,8 +39,7 @@ function normalise(scene) {
   return wrapper;
 }
 
-// ---------- reading a file the user picked ----------
-// Returns { id, name, buffer }, or throws an Error whose message is safe to show.
+// READ
 export async function readModelFile(file) {
   if (!/\.glb$/i.test(file.name)) throw new Error('USE A .GLB FILE');
   if (file.size > MODELS.maxBytes) throw new Error(`MODEL IS OVER ${Math.round(MODELS.maxBytes / 1048576)} MB`);
@@ -57,7 +49,7 @@ export async function readModelFile(file) {
   return { id: newModelId(), name, buffer };
 }
 
-// ---------- the library (IndexedDB) ----------
+// LIBRARY
 function openDatabase() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(MODELS.database, 1);
@@ -81,8 +73,8 @@ export async function loadLibrary() {
 export const saveToLibrary = model => withStore('readwrite', store => store.put(model));
 export const removeFromLibrary = id => withStore('readwrite', store => store.delete(id));
 
-// ---------- showing a model in the room ----------
-const scenes = new Map(); // model id -> normalised scene (or null while loading / if it failed)
+// SHOW
+const scenes = new Map();
 const waiting = new Map();
 export function useModelScene(model) {
   const id = model?.id;

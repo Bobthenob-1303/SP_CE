@@ -9,39 +9,32 @@ import { groundHeight } from './stacking';
 import { resolveCollisions } from './collision';
 import { HopAnimator } from './HopAnimator';
 
-// ==========================================
-// AVATAR RIG
-// A rig is a few nested groups whose transforms are set straight from useFrame (no React
-// re-render per frame):
-//   root    -> position on the floor (+ hop height) and facing
-//   squash  -> squash & stretch, pivoting at the floor
-//   inner   -> lifts the model so its feet touch the floor, applies avatar size
-// ==========================================
+// RIG
 function useAvatarRig() {
   const root = useRef(null);
   const squash = useRef(null);
   return useMemo(() => ({
     root,
     squash,
-    opacity: 1, // read by the name tag
+    opacity: 1,
     head: null,
     apply({ x, z, lift, facing, squashXZ, squashY, opacity = 1, tilt = 0, talk = 0 }) {
       if (!root.current || !squash.current) return;
       if (!this.head) this.head = root.current.getObjectByName('part-head') || null;
-      if (this.head) { // talking: the head squashes a tiny bit
+      if (this.head) {
         this.head.scale.set(1 + VOICE.headWiden * talk, 1 - VOICE.headSquash * talk, 1 + VOICE.headWiden * talk);
       }
       root.current.position.set(x, lift, z);
       root.current.rotation.y = facing;
       squash.current.scale.set(squashXZ, squashY, squashXZ);
       squash.current.rotation.x = tilt;
-      if (opacity !== this.opacity) { // fade effect: make every part see-through
+      if (opacity !== this.opacity) {
         this.opacity = opacity;
         root.current.traverse(node => {
           if (!node.isMesh) return;
           for (const material of [].concat(node.material)) {
             const transparent = opacity < 1;
-            if (material.transparent !== transparent) { // switching needs the shader rebuilt
+            if (material.transparent !== transparent) {
               material.transparent = transparent;
               material.needsUpdate = true;
             }
@@ -53,7 +46,6 @@ function useAvatarRig() {
   }), []);
 }
 
-// Smoothed 0-1 "how much is this player talking" for the head squash.
 function useTalk() {
   const smoothed = useRef(0);
   return (id, delta) => {
@@ -64,8 +56,7 @@ function useTalk() {
   };
 }
 
-// Every avatar on screen, by player id, so the name tags can find where each one is.
-const avatarRoots = new Map(); // id -> { root: ref to the avatar's group, scale, rig }
+const avatarRoots = new Map();
 
 function AvatarRig({ rig, scale, appearance, playerId }) {
   useLayoutEffect(() => {
@@ -83,22 +74,18 @@ function AvatarRig({ rig, scale, appearance, playerId }) {
   );
 }
 
-// ==========================================
-// LOCAL PLAYER
-// Grid movement: one hop per cell, four directions, the most recently pressed key wins.
-// Free movement: smooth walking in any direction.
-// ==========================================
+// LOCAL
 export function PlayerController({ bounds, localPlayer, objects, collide, gridMovement, teleport, onMove, onTeleport }) {
   const rig = useAvatarRig();
   const startX = localPlayer?.position?.[0] || 0;
   const startZ = localPlayer?.position?.[2] || 0;
   const [animator] = useState(() => new HopAnimator(startX, startZ));
-  const ground = useRef(0); // how high the floor is under the player (planes are slightly raised)
+  const ground = useRef(0);
   const talkOf = useTalk();
 
-  const position = useRef(new THREE.Vector3(startX, 0, startZ)); // where the player is on the floor
-  const keys = useRef(new Set());                                 // direction keys currently down
-  const held = useRef([]);                                        // the same keys, oldest first
+  const position = useRef(new THREE.Vector3(startX, 0, startZ));
+  const keys = useRef(new Set());
+  const held = useRef([]);
   const facing = useRef(0);
   const faceTarget = useRef(0);
   const lastSent = useRef(0);
@@ -112,13 +99,12 @@ export function PlayerController({ bounds, localPlayer, objects, collide, gridMo
   animator.effect = localPlayer?.settings?.moveEffect || 'squash';
   const radius = COLLISION.playerRadius * avatarScale;
 
-  // ---------- helpers ----------
+  // HELPERS
   function blockedAt(x, z) {
     if (!collide || !objects.length) return false;
     scratch.current.set(x, 0, z);
     return resolveCollisions(scratch.current, radius, objects);
   }
-  // The closest cell that is not inside an object (used when a block is dropped on the player).
   function nearestFreeCell(x, z) {
     const centreX = clampCell(Math.round(x), bounds);
     const centreZ = clampCell(Math.round(z), bounds);
@@ -146,7 +132,7 @@ export function PlayerController({ bounds, localPlayer, objects, collide, gridMo
     position.current.set(x, 0, z);
   }
 
-  // ---------- keyboard ----------
+  // KEYBOARD
   useEffect(() => {
     function onKeyDown(event) {
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName || '')) return;
@@ -172,37 +158,36 @@ export function PlayerController({ bounds, localPlayer, objects, collide, gridMo
     };
   }, []);
 
-  // ---------- syncing with the server ----------
-  useLayoutEffect(() => { // first frame: put the avatar where it starts
+  // SYNC
+  useLayoutEffect(() => {
     rig.apply({ x: startX, z: startZ, lift: 0, facing: 0, squashXZ: 1, squashY: 1 });
   }, []);
 
-  useEffect(() => { // the server's position wins while standing still
+  useEffect(() => {
     if (localPlayer && keys.current.size === 0 && !animator.busy) {
       placeAt(localPlayer.position[0], localPlayer.position[2]);
     }
   }, [localPlayer?.position?.[0], localPlayer?.position?.[2]]);
 
-  useEffect(() => { // a teleport request from the red tile: jump to the nearest free cell there
+  useEffect(() => {
     if (!teleport) return;
     const [cellX, cellZ] = nearestFreeCell(teleport.x, teleport.z);
-    animator.warpTo(cellX, cellZ); // bounce / fade / drop in, depending on the move effect
+    animator.warpTo(cellX, cellZ);
     onTeleport([cellX, 0, cellZ]);
   }, [teleport?.id]);
 
-  useEffect(() => { // switching grid movement on snaps the player to the nearest free cell
+  useEffect(() => {
     if (!gridMovement) return;
     const [cellX, cellZ] = nearestFreeCell(position.current.x, position.current.z);
     placeAt(cellX, cellZ);
     onMove([cellX, 0, cellZ]);
   }, [gridMovement]);
 
-  // ---------- grid movement ----------
-  // Starts a hop in the direction being held. Returns false if there is nothing to do.
+  // GRID
   function startHop() {
     const direction = DIRECTIONS[held.current[held.current.length - 1]];
     if (!direction) return false;
-    faceTarget.current = Math.atan2(direction[0], direction[1]); // turn even if blocked
+    faceTarget.current = Math.atan2(direction[0], direction[1]);
     const cellX = Math.round(animator.x) + direction[0];
     const cellZ = Math.round(animator.z) + direction[1];
     if (cellX < bounds.min || cellX > bounds.max || cellZ < bounds.min || cellZ > bounds.max) return false;
@@ -215,22 +200,22 @@ export function PlayerController({ bounds, localPlayer, objects, collide, gridMo
     let remaining = Math.min(delta, PLAYER.maxFrameSeconds);
     for (let guard = 0; remaining > 0 && guard < 4; guard += 1) {
       if (!animator.busy) {
-        if (blockedAt(animator.x, animator.z)) { // a block landed on us: step out of it
+        if (blockedAt(animator.x, animator.z)) {
           const [cellX, cellZ] = nearestFreeCell(animator.x, animator.z);
           animator.teleport(cellX, cellZ);
           onMove([cellX, 0, cellZ]);
         }
         if (!startHop()) break;
       }
-      remaining = animator.advance(remaining); // leftover time flows into the next hop
+      remaining = animator.advance(remaining);
     }
     animator.update(delta);
     position.current.set(animator.x, 0, animator.z);
   }
 
-  // ---------- free movement ----------
+  // FREE
   function stepFree(delta, nowMs) {
-    if (animator.busy) { // the bounce after a teleport plays out first
+    if (animator.busy) {
       animator.advance(delta);
       animator.update(delta);
       position.current.set(animator.x, 0, animator.z);
@@ -248,7 +233,6 @@ export function PlayerController({ bounds, localPlayer, objects, collide, gridMo
       pos.z = clampCell(pos.z + (dz / length) * speed * delta, bounds);
       faceTarget.current = Math.atan2(dx, dz);
     }
-    // Runs every frame, so an object dropped onto the player also pushes them out.
     if (collide && objects.length && resolveCollisions(pos, radius, objects)) {
       pos.x = clampCell(pos.x, bounds);
       pos.z = clampCell(pos.z, bounds);
@@ -258,11 +242,11 @@ export function PlayerController({ bounds, localPlayer, objects, collide, gridMo
       lastSent.current = nowMs;
       onMove([pos.x, 0, pos.z]);
     }
-    animator.track(pos.x, pos.z, moving); // keep the animator in step in case grid movement is switched back on
+    animator.track(pos.x, pos.z, moving);
     animator.update(delta);
   }
 
-  // ---------- every frame ----------
+  // FRAME
   useFrame(({ camera, clock }, delta) => {
     if (gridMovement) stepGrid(delta);
     else stepFree(delta, clock.elapsedTime * 1000);
@@ -281,7 +265,6 @@ export function PlayerController({ bounds, localPlayer, objects, collide, gridMo
       talk: talkOf(localPlayer.id, delta),
     });
 
-    // the camera follows the player on the floor (not the hop)
     look.current.copy(position.current);
     look.current.y += CAMERA.lookHeight;
     cameraGoal.current.set(
@@ -296,18 +279,14 @@ export function PlayerController({ bounds, localPlayer, objects, collide, gridMo
   return <AvatarRig rig={rig} scale={avatarScale} appearance={appearance} playerId={localPlayer.id} />;
 }
 
-// ==========================================
-// THE OTHER PLAYER
-// The server only tells us which cell they are in, so each new cell becomes a hop here.
-// In free movement mode their position is smoothed instead.
-// ==========================================
+// REMOTE
 function RemotePlayer({ playerId, position, speed, scale, appearance, gridMovement, moveEffect, objects }) {
   const rig = useAvatarRig();
   const [animator] = useState(() => new HopAnimator(position[0], position[2]));
   animator.effect = moveEffect || 'squash';
   const ground = useRef(0);
   const talkOf = useTalk();
-  const queue = useRef([]);                                       // cells still to hop to
+  const queue = useRef([]);
   const lastCell = useRef([position[0], position[2]]);
   const glideTarget = useRef(new THREE.Vector3(position[0], 0, position[2]));
   const facing = useRef(0);
@@ -317,14 +296,14 @@ function RemotePlayer({ playerId, position, speed, scale, appearance, gridMoveme
     rig.apply({ x: position[0], z: position[2], lift: 0, facing: 0, squashXZ: 1, squashY: 1 });
   }, []);
 
-  useEffect(() => { // a new position arrived from the server
+  useEffect(() => {
     const [x, z] = [position[0], position[2]];
     glideTarget.current.set(x, 0, z);
     const [lastX, lastZ] = lastCell.current;
     const distance = Math.abs(x - lastX) + Math.abs(z - lastZ);
     if (distance < 1e-6) return;
     lastCell.current = [x, z];
-    if (distance > PLAYER.remoteMaxHopDistance) { // too far to be a single hop: someone teleported
+    if (distance > PLAYER.remoteMaxHopDistance) {
       queue.current = [];
       animator.warpTo(x, z);
       return;
@@ -335,7 +314,7 @@ function RemotePlayer({ playerId, position, speed, scale, appearance, gridMoveme
   }, [position[0], position[2]]);
 
   useFrame((_, delta) => {
-    if (animator.warp) { // a teleport arrival is playing
+    if (animator.warp) {
       animator.advance(delta);
       animator.update(delta);
     } else if (gridMovement) {
@@ -384,7 +363,6 @@ export function OtherPlayers({ players, myId, gridMovement, objects }) {
   ));
 }
 
-// Keeps each username (plain HTML in `layer`, see Room.jsx) floating above its avatar's head.
 export function NameTagTracker({ layer }) {
   const point = useRef(new THREE.Vector3());
   useFrame(({ camera, size }) => {

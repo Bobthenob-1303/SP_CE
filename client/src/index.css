@@ -2223,3 +2223,6 @@ body {
   outline: none;
 }
 .peer-whisper button { flex: none; }
+
+/* WHISPER BUBBLE */
+.chat-bubble.is-whisper > span { background: #000000; color: #ffffff; border-color: #ffffff; box-shadow: 3px 3px 0 #000000; font-style: italic; }

@@ -71,7 +71,7 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
   const nameLayer = useRef(null);
   const bubbleLayer = useRef(null);
   const [, setBubbleTick] = useState(0);
-  const bubbles = Object.values((chat || []).filter(message => !message.to && Date.now() - message.at < CHAT.visibleMs)
+  const bubbles = Object.values((chat || []).filter(message => Date.now() - message.at < CHAT.visibleMs)
     .reduce((byPlayer, message) => ({ ...byPlayer, [message.from]: message }), {}));
   useEffect(() => {
     const timers = (chat || []).filter(message => Date.now() - message.at < CHAT.visibleMs)
@@ -297,7 +297,7 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
     </div>
     <div className="name-layer bubble-layer" ref={bubbleLayer}>
       {bubbles.map(message => (
-        <span key={message.id || `${message.from}-${message.at}`} data-id={message.from} className="chat-bubble"><span>{message.text}</span></span>
+        <span key={message.id || `${message.from}-${message.at}`} data-id={message.from} className={`chat-bubble${message.to ? " is-whisper" : ""}`}><span>{message.text}</span></span>
       ))}
     </div>
     {dragging && <div className="drop-overlay"><span>DROP .GLB FILE TO ADD IT TO THE CATALOGUE</span></div>}

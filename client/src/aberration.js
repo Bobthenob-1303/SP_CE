@@ -1,5 +1,5 @@
 // ABERRATION
-const EFFECT = { durationMs: 750, goMs: 200, amount: 22, wobbles: 7, hover: 0.3, ambient: 4 };
+const EFFECT = { durationMs: 750, goMs: 200, amount: 22, wobbles: 7, hover: 0.3, ambient: 2 };
 const running = new WeakSet();
 const passing = new WeakSet();
 const active = new WeakMap();

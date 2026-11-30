@@ -171,11 +171,12 @@ export function MoveKeys({ shiftDown, readyAt = 0, cooldownTotal = 0 }) {
   </div>;
 }
 
-export function ObjectPopover({ object, panelRef, canRotate, canDelete, canDuplicate, onUpdate, onDelete, onDuplicate }) {
+export function ObjectPopover({ object, panelRef, canRotate, canDelete, canDuplicate, floorSize, onUpdate, onDelete, onDuplicate }) {
   const degrees = Math.round(radToDeg(object.rotation || 0));
   const plane = object.shape === 'plane' || object.shape === 'wall';
   const wall = object.shape === 'wall';
-  const [low, high] = OBJECT.planeTiles;
+  const low = OBJECT.planeTiles[0];
+  const high = Math.min(OBJECT.planeTiles[1], floorSize || OBJECT.planeTiles[1]);
   const tiles = object.size || (object.shape === 'wall' ? OBJECT.defaultWallTiles : OBJECT.defaultPlaneTiles);
   const setTiles = (axis, value) => onUpdate(object.id, { size: axis === 0 ? [value, tiles[1]] : [tiles[0], value] });
   return <div className="object-editor object-popover" ref={panelRef}>

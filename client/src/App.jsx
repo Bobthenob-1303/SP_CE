@@ -26,7 +26,7 @@ const STORAGE_KEY = 'sp_ce_avatar';
 const SPACE_DEFAULTS = {
   floorSize: 40,
   backgroundColor: '#ffffff', floorColor: '#eeeeee',
-  allowRotation: true, allowCollision: true, allowVoiceChat: false,
+  allowRotation: true, allowCollision: true, allowVoiceChat: true,
   guestsCanPlace: true, guestsCanDelete: true, snapToGrid: true, gridMovement: true, showGrid: true,
   brightness: 1, teleportCooldown: 5,
 };

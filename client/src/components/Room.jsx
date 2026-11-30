@@ -282,7 +282,7 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
       colors={Object.fromEntries(CATALOGUE.items.map(item => [item.shape, colorOf(item.shape)]))}
       onColor={changeColor} onUpload={uploadToLibrary} onRemove={removeFromLibraryById} />
     {active && !placing && <ObjectPopover object={active} panelRef={panelRef}
-      canRotate={space.allowRotation} canDelete={canDelete} canDuplicate={canPlace}
+      canRotate={space.allowRotation} canDelete={canDelete} canDuplicate={canPlace} floorSize={space.floorSize}
       onUpdate={onUpdateObject} onDuplicate={onDuplicateObject}
       onDelete={id => { onDeleteObject(id); setActiveId(null); }} />}
     <div className={`room-activity${error || hint ? '' : ' has-keys'}`}>{error || hint || <MoveKeys shiftDown={shiftDown} readyAt={readyAt} cooldownTotal={space.teleportCooldown} />}</div>

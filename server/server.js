@@ -12,6 +12,8 @@ const SERVER = {
   maxObjects: 100,
   maxMessageBytes: 8192,
   maxUploadBytes: 4_500_000,
+  roomIdleMinutes: 5,
+  idleCheckSeconds: 30,
 };
 const PLAYER = {
   minSpeed: 2,
@@ -69,7 +71,7 @@ const SPACE = {
     floorColor: '#eeeeee',
     allowRotation: true,
     allowCollision: true,
-    allowVoiceChat: false,
+    allowVoiceChat: true,
     guestsCanPlace: true,
     guestsCanDelete: true,
     snapToGrid: true,
@@ -239,6 +241,7 @@ function createRoom(socket, name) {
   const code = generateCode();
   rooms.set(code, {
     code, ownerId: socket.playerId, players: new Set(), objects: [], models: new Map(), space: { ...SPACE.defaults },
+    lastActive: Date.now(),
   });
   joinRoom(socket, code, name);
 }
@@ -364,6 +367,12 @@ function fitToFloor(room) {
     broadcast(room, 'PLAYER_MOVED', { playerId: player.playerId, position: player.position });
   }
   const affected = new Set();
+  for (const object of room.objects) {
+    if (object.size && object.size.some(value => value > room.space.floorSize)) {
+      object.size = object.size.map(value => Math.min(value, room.space.floorSize));
+      affected.add(object);
+    }
+  }
   for (const object of room.objects) {
     const x = clampNumber(object.position[0], bounds.min - 0.5, bounds.max + 0.5);
     const z = clampNumber(object.position[2], bounds.min - 0.5, bounds.max + 0.5);
@@ -492,7 +501,8 @@ function updateObject(socket, data) {
       !finiteNumber(data.scale, OBJECT.minScale, OBJECT.maxScale))) return;
   if (data.color !== undefined && (object.shape === 'model' || !isColor(data.color))) return;
   if (data.size !== undefined) {
-    const [low, high] = OBJECT.planeTiles;
+    const low = OBJECT.planeTiles[0];
+    const high = Math.min(OBJECT.planeTiles[1], room.space.floorSize);
     if ((object.shape !== 'plane' && object.shape !== 'wall') || !Array.isArray(data.size) || data.size.length !== 2 ||
         !data.size.every(value => Number.isInteger(value) && value >= low && value <= high)) return;
   }
@@ -578,6 +588,8 @@ function validRoomCode(code) {
   return typeof code === 'string' && new RegExp(`^[A-Z]{${SERVER.codeLength}}$`).test(code);
 }
 function handleMessage(socket, data) {
+  const active = getRoom(socket);
+  if (active) active.lastActive = Date.now();
   switch (data.type) {
     case 'CREATE_ROOM': return createRoom(socket, data.name);
     case 'JOIN_ROOM':
@@ -599,6 +611,28 @@ function handleMessage(socket, data) {
     default: return send(socket, 'ERROR', { message: 'Unknown action.' });
   }
 }
+
+// IDLE ROOMS
+function closeIdleRooms() {
+  const limit = SERVER.roomIdleMinutes * 60_000;
+  const now = Date.now();
+  for (const room of [...rooms.values()]) {
+    if (now - room.lastActive < limit) continue;
+    const players = [...room.players];
+    rooms.delete(room.code);
+    for (const player of players) {
+      player.roomCode = null;
+      player.entered = false;
+      player.voice = { on: false, muted: false };
+      send(player, 'ERROR', { message: `Room closed after ${SERVER.roomIdleMinutes} minutes of inactivity.` });
+      send(player, 'LEFT_ROOM');
+    }
+    room.players.clear();
+    room.objects.length = 0;
+    room.models.clear();
+  }
+}
+setInterval(closeIdleRooms, SERVER.idleCheckSeconds * 1000);
 
 // SERVER
 const httpServer = http.createServer((request, response) => {

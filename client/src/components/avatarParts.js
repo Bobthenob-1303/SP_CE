@@ -4,6 +4,7 @@ export const MOVE_EFFECTS = [
   { id: 'squash', label: 'SQUASH' },
   { id: 'fade', label: 'FADE' },
   { id: 'fly', label: 'FLY' },
+  { id: 'slime', label: 'SLIME' },
 ];
 
 export const PART_ORDER = ['head', 'torso', 'arms', 'legs', 'hat'];

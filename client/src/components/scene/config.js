@@ -88,6 +88,18 @@ export const HOP = {
     impactSquash: 0.5,
     holdSeconds: 0.3,
   },
+  slime: {
+    meltSeconds: 0.6,
+    formSeconds: 0.45,
+    splatHold: 0.35,
+    teleportForm: 1.3,
+    splatSquash: 0.55,
+    burst: 12,
+    linger: 0.12,
+    pop: 0.1,
+    tagDrop: 0.4,
+    motionEase: 10,
+  },
   shape: { height: 1, width: 0.5 },
   spring: {
     stiffness: 380,

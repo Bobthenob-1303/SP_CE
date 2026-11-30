@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import Character from './Avatar';
+import { Slimy, applySlime } from './scene/slime';
 import { ROOM, RENDER as PIXEL } from './scene/config';
 
 // VARIABLES
@@ -98,10 +99,11 @@ function FloorPreview({ space }) {
   );
 }
 const DEMO = { feetY: -1.14, hop: 0.35, crouch: 0.07, air: -0.04, land: 0.09, flyHeight: 1.2 };
-const DEMO_SECONDS = { squash: 0.5, fade: 2, fly: 5.8 };
+const DEMO_SECONDS = { squash: 0.5, fade: 2, fly: 5.8, slime: 2.6 };
 const ease = x => x * x * (3 - 2 * x);
 const span = (t, from, to) => Math.min(Math.max((t - from) / (to - from), 0), 1);
 function demoPose(effect, t) {
+  if (effect === 'slime') return { lift: 0, squash: 0, opacity: 1, slime: ease(span(t, 0, 0.5)) - ease(span(t, 2, 2.6)) };
   if (effect === 'fade') return { lift: 0, squash: 0, opacity: Math.abs(1 - ease(span(t, 0, 1)) - ease(span(t, 1, 2))) };
   if (effect === 'fly') {
     const up = ease(span(t, 0, 0.4)) - ease(span(t, 5.4, 5.8));
@@ -115,8 +117,10 @@ function demoPose(effect, t) {
   const q = (t - 0.35) / 0.15;
   return { lift: 0, squash: DEMO.land * (1 - ease(q)), opacity: 1 };
 }
-function Motion({ demo, children }) {
+function Motion({ demo, appearance, children }) {
   const group = useRef(null);
+  const melt = useRef(null);
+  const blob = useRef(null);
   const run = useRef({ t: Infinity, effect: 'squash', shown: 1, rest: true });
   const lastId = useRef(demo?.id);
   useEffect(() => {
@@ -127,12 +131,13 @@ function Motion({ demo, children }) {
   useFrame((_, delta) => {
     const r = run.current;
     if (r.rest && r.shown === 1) return;
-    let pose = { lift: 0, squash: 0, opacity: 1 };
+    let pose = { lift: 0, squash: 0, opacity: 1, slime: 0 };
     if (r.t < DEMO_SECONDS[r.effect]) {
       r.t += Math.min(delta, 0.05);
       pose = demoPose(r.effect, Math.min(r.t, DEMO_SECONDS[r.effect]));
     } else r.rest = true;
     if (!group.current) return;
+    applySlime(melt.current, blob.current, pose.slime || 0, 0, performance.now() / 1000);
     group.current.position.y = DEMO.feetY + pose.lift;
     group.current.scale.set(1 + pose.squash * 0.5, 1 - pose.squash, 1 + pose.squash * 0.5);
     if (pose.opacity !== r.shown) {
@@ -146,7 +151,7 @@ function Motion({ demo, children }) {
       });
     }
   });
-  return <group ref={group} position={[0, DEMO.feetY, 0]}><group position={[0, -DEMO.feetY, 0]}>{children}</group></group>;
+  return <group ref={group} position={[0, DEMO.feetY, 0]}><group position={[0, -DEMO.feetY, 0]}><Slimy appearance={appearance} meltRef={melt} blobRef={blob}>{children}</Slimy></group></group>;
 }
 function CharacterPreview({ settings, space, showSpace, demo }) {
   const background = showSpace ? space.backgroundColor : null;
@@ -159,7 +164,7 @@ function CharacterPreview({ settings, space, showSpace, demo }) {
         {background && <color attach="background" args={[background]} />}
         <ambientLight intensity={PREVIEW.ambientIntensity} />
         <directionalLight position={PREVIEW.keyPosition} intensity={PREVIEW.keyIntensity} />
-        <group position={[0, avatarY, 0]} scale={avatarScale}><Motion demo={demo}><Character appearance={settings.appearance} /></Motion></group>
+        <group position={[0, avatarY, 0]} scale={avatarScale}><Motion demo={demo} appearance={settings.appearance}><Character appearance={settings.appearance} /></Motion></group>
         {showSpace && <FloorPreview space={space} />}
         <OrbitControls target={showSpace ? FLOOR_PREVIEW.target : PREVIEW.target} enablePan={false} enableZoom={false} />
       </Canvas>

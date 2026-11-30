@@ -28,7 +28,7 @@ const PLAYER = {
   movementAllowance: 1.5,
   startPositions: [[-2, 0, 0], [2, 0, 0], [0, 0, -2], [0, 0, 2]],
   minTeleportGapMs: 100,
-  moveEffects: ['squash', 'fade', 'fly'],
+  moveEffects: ['squash', 'fade', 'fly', 'slime'],
   defaultMoveEffect: 'squash',
   maxNameLength: 16,
   defaultName: 'PLAYER',

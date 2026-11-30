@@ -2,24 +2,30 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import Character from '../Avatar';
-import { CAMERA, COLLISION, DIRECTIONS, PLAYER, TRAIL, VOICE } from './config';
+import { CAMERA, COLLISION, DIRECTIONS, HOP, PLAYER, TRAIL, VOICE } from './config';
 import { voice } from '../../networking/voice';
 import { clampCell, shortestAngle } from './helpers';
 import { groundHeight } from './stacking';
 import { resolveCollisions } from './collision';
 import { HopAnimator } from './HopAnimator';
 import { aberrateScreen } from '../../aberration';
+import { Slimy, SLIME, applySlime, useSlimeDrops } from './slime';
 
 // RIG
 function useAvatarRig() {
   const root = useRef(null);
   const squash = useRef(null);
+  const melt = useRef(null);
+  const blob = useRef(null);
   return useMemo(() => ({
     root,
     squash,
+    melt,
+    blob,
+    slime: 0,
     opacity: 1,
     head: null,
-    apply({ x, z, lift, facing, squashXZ, squashY, opacity = 1, tilt = 0, talk = 0 }) {
+    apply({ x, z, lift, facing, squashXZ, squashY, opacity = 1, tilt = 0, talk = 0, slime = 0, slimeMotion = 0 }) {
       if (!root.current || !squash.current) return;
       if (!this.head) this.head = root.current.getObjectByName('part-head') || null;
       if (this.head) {
@@ -29,6 +35,8 @@ function useAvatarRig() {
       root.current.rotation.y = facing;
       squash.current.scale.set(squashXZ, squashY, squashXZ);
       squash.current.rotation.x = tilt;
+      this.slime = slime;
+      applySlime(melt.current, blob.current, slime, slimeMotion, performance.now() / 1000);
       if (opacity !== this.opacity) {
         this.opacity = opacity;
         root.current.traverse(node => {
@@ -79,7 +87,9 @@ function AvatarRig({ rig, scale, appearance, playerId, onSelect }) {
     <group ref={rig.root} {...handlers}>
       <group ref={rig.squash}>
         <group position={[0, PLAYER.rootHeight * scale, 0]}>
-          <group scale={PLAYER.baseScale * scale}><Character appearance={appearance} /></group>
+          <group scale={PLAYER.baseScale * scale}>
+            <Slimy appearance={appearance} meltRef={rig.melt} blobRef={rig.blob}><Character appearance={appearance} /></Slimy>
+          </group>
         </group>
       </group>
     </group>
@@ -191,6 +201,7 @@ export function PlayerController({ bounds, localPlayer, objects, collide, gridMo
   const avatarScale = localPlayer?.settings?.avatarScale || 1;
   const appearance = localPlayer?.settings?.appearance;
   animator.effect = localPlayer?.settings?.moveEffect || 'squash';
+  const drops = useSlimeDrops(appearance, avatarScale);
   const radius = COLLISION.playerRadius * avatarScale;
 
   // HELPERS
@@ -356,9 +367,21 @@ export function PlayerController({ bounds, localPlayer, objects, collide, gridMo
       squashXZ: animator.scaleXZ,
       squashY: animator.scaleY,
       opacity: animator.opacity,
+      slime: animator.slime,
+      slimeMotion: animator.slimeMotion,
       tilt: animator.tilt,
       talk: talkOf(localPlayer.id, delta),
     });
+    if (animator.splatPending) {
+      animator.splatPending = false;
+      drops.burst({ x: position.current.x, z: position.current.z, y: ground.current, count: HOP.slime.burst });
+    }
+    if (animator.effect === 'slime') {
+      drops.step({
+        x: position.current.x, z: position.current.z, y: ground.current,
+        active: animator.slime > SLIME.drops.activeAt && (held.current.length > 0 || animator.busy), delta,
+      });
+    } else drops.step({ x: 0, z: 0, y: 0, active: false, delta });
     if (animator.effect === 'fade') {
       trail.step({
         x: position.current.x, z: position.current.z, facing: facing.current,
@@ -379,6 +402,7 @@ export function PlayerController({ bounds, localPlayer, objects, collide, gridMo
 
   return <>
     <AvatarRig rig={rig} scale={avatarScale} appearance={appearance} playerId={localPlayer.id} />
+    {drops.node}
     {animator.effect === 'fade' && trail.rigs.map((ghost, index) => <GhostAvatar key={index} rig={ghost} scale={avatarScale} appearance={appearance} />)}
   </>;
 }
@@ -390,6 +414,7 @@ function RemotePlayer({ playerId, position, speed, scale, appearance, gridMoveme
   const movingNow = useRef(false);
   const [animator] = useState(() => new HopAnimator(position[0], position[2]));
   animator.effect = moveEffect || 'squash';
+  const drops = useSlimeDrops(appearance, scale);
   const ground = useRef(0);
   const talkOf = useTalk();
   const queue = useRef([]);
@@ -456,9 +481,21 @@ function RemotePlayer({ playerId, position, speed, scale, appearance, gridMoveme
       squashXZ: animator.scaleXZ,
       squashY: animator.scaleY,
       opacity: animator.opacity,
+      slime: animator.slime,
+      slimeMotion: animator.slimeMotion,
       tilt: animator.tilt,
       talk: talkOf(playerId, delta),
     });
+    if (animator.splatPending) {
+      animator.splatPending = false;
+      drops.burst({ x: animator.x, z: animator.z, y: ground.current, count: HOP.slime.burst });
+    }
+    if (animator.effect === 'slime') {
+      drops.step({
+        x: animator.x, z: animator.z, y: ground.current,
+        active: animator.slime > SLIME.drops.activeAt && movingNow.current, delta,
+      });
+    } else drops.step({ x: 0, z: 0, y: 0, active: false, delta });
     if (animator.effect === 'fade') {
       trail.step({
         x: animator.x, z: animator.z, facing: facing.current,
@@ -469,6 +506,7 @@ function RemotePlayer({ playerId, position, speed, scale, appearance, gridMoveme
 
   return <>
     <AvatarRig rig={rig} scale={scale} appearance={appearance} playerId={playerId} onSelect={onSelect} />
+    {drops.node}
     {animator.effect === 'fade' && trail.rigs.map((ghost, index) => <GhostAvatar key={index} rig={ghost} scale={scale} appearance={appearance} />)}
   </>;
 }
@@ -490,7 +528,7 @@ export function NameTagTracker({ layer, lift = 0, bubble = false }) {
       const avatar = avatarRoots.get(tag.dataset.id);
       if (!avatar?.root.current) { tag.style.visibility = 'hidden'; continue; }
       const { position } = avatar.root.current;
-      point.current.set(position.x, position.y + PLAYER.nameTagHeight * avatar.scale, position.z).project(camera);
+      point.current.set(position.x, position.y + PLAYER.nameTagHeight * avatar.scale * (1 - HOP.slime.tagDrop * (avatar.rig.slime || 0)), position.z).project(camera);
       const x = (point.current.x * 0.5 + 0.5) * size.width;
       const y = (-point.current.y * 0.5 + 0.5) * size.height;
       tag.style.transform = `translate(${x}px, ${y - lift}px) translate(-50%, -100%)`;

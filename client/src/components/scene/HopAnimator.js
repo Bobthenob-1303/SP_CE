@@ -14,6 +14,11 @@ export class HopAnimator {
     this.effect = 'squash';
     this.opacity = 1;
     this.fade = 0;
+    this.slime = 0;
+    this.slimeMotion = 0;
+    this.splatHold = 0;
+    this.slowForm = false;
+    this.splatPending = false;
     this.tilt = 0;
     this.flyLevel = 0;
     this.flying = false;
@@ -50,6 +55,14 @@ export class HopAnimator {
       this.teleport(x, z);
       this.warp = { kind: 'fly', stage: 'fall', t: 0 };
       this.lift = HOP.fly.dropHeight;
+    } else if (this.effect === 'slime') {
+      this.teleport(x, z);
+      this.slime = 1;
+      this.splatHold = HOP.slime.splatHold;
+      this.slowForm = true;
+      this.splatPending = true;
+      this.squash = HOP.slime.splatSquash;
+      this.velocity = 0;
     } else {
       this.bounce(x, z);
     }
@@ -192,6 +205,21 @@ export class HopAnimator {
         this.opacity = 1;
       }
     }
+
+    if (this.effect === 'slime') {
+      const moving = hop !== null || this.flying || this.sinceLanding < HOP.slime.linger;
+      const before = this.slime;
+      this.slimeMotion += ((moving ? 1 : 0) - this.slimeMotion) * (1 - Math.exp(-HOP.slime.motionEase * seconds));
+      if (this.splatHold > 0) {
+        this.splatHold -= seconds;
+        this.slime = 1;
+      } else {
+        if (moving) this.slowForm = false;
+        const form = this.slowForm ? HOP.slime.teleportForm : HOP.slime.formSeconds;
+        this.slime = clamp(this.slime + (moving ? seconds / HOP.slime.meltSeconds : -seconds / form), 0, 1);
+      }
+      if (before > 0 && this.slime === 0) { this.squash = HOP.slime.pop; this.velocity = 0; }
+    } else { this.slime = 0; this.slimeMotion = 0; }
 
     if (!this.warp) {
       const hovering = this.effect === 'fly' &&

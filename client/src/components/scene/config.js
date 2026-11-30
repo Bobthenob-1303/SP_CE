@@ -215,6 +215,8 @@ export const TRAIL = {
 export const PEER_VOLUME = { min: 0, max: 2, step: 0.05 };
 
 // CHAT
+export const BUBBLE = { lift: 34 };
+
 export const CHAT = {
   maxChars: 200,
   visibleMs: 5000,

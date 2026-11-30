@@ -481,7 +481,7 @@ export function OtherPlayers({ players, myId, gridMovement, objects, onSelect })
   ));
 }
 
-export function NameTagTracker({ layer }) {
+export function NameTagTracker({ layer, lift = 0, bubble = false }) {
   const point = useRef(new THREE.Vector3());
   useFrame(({ camera, size }) => {
     const container = layer.current;
@@ -493,8 +493,9 @@ export function NameTagTracker({ layer }) {
       point.current.set(position.x, position.y + PLAYER.nameTagHeight * avatar.scale, position.z).project(camera);
       const x = (point.current.x * 0.5 + 0.5) * size.width;
       const y = (-point.current.y * 0.5 + 0.5) * size.height;
-      tag.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+      tag.style.transform = `translate(${x}px, ${y - lift}px) translate(-50%, -100%)`;
       tag.style.visibility = point.current.z < 1 ? 'visible' : 'hidden';
+      if (bubble) continue;
       tag.style.opacity = avatar.rig.opacity;
       tag.classList.toggle('is-speaking', voice.level(tag.dataset.id) > VOICE.talkThreshold);
     }

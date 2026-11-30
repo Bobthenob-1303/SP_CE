@@ -2161,7 +2161,39 @@ body {
 @media (max-width: 600px) {
   .room-header { font-size: calc(var(--room-ui-font-size) * 1.2); }
   .chat:not(.expanded) { left: 0.5rem; right: 0.5rem; bottom: 0.5rem; top: auto; width: auto; height: 5.8rem; }
-  .voice-panel { bottom: 6.8rem; }
-  .room-toolbar { bottom: 10rem; }
-  .joystick { bottom: 15.5rem; }
+  .voice-panel { left: auto; right: 0.5rem; transform: none; bottom: 6.8rem; align-items: flex-end; }
+  .room-toolbar { left: auto; right: 0.5rem; transform: none; bottom: 10rem; }
+  .joystick { left: 0.6rem; bottom: 7.4rem; width: 6.2rem; height: 6.2rem; }
+  .joystick-knob { width: 2.7rem; height: 2.7rem; margin: -1.35rem 0 0 -1.35rem; }
+  .room-toolbar .catalogue { left: auto; right: 0; transform: none; max-width: calc(100vw - 1rem); }
 }
+
+
+/* CHAT BUBBLE */
+
+.bubble-layer { z-index: 5; }
+.chat-bubble { position: absolute; top: 0; left: 0; visibility: hidden; }
+.chat-bubble > span {
+  display: block;
+  max-width: 14rem;
+  padding: 0.4rem 0.6rem;
+  background: #ffffff;
+  color: #000000;
+  border: 3px solid #000000;
+  box-shadow: 3px 3px 0 #777777;
+  font-family: var(--font-family);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: normal;
+  word-break: break-word;
+  text-align: center;
+  transform-origin: 50% 100%;
+  animation: bubble-wobble 0.7s ease-in-out infinite;
+}
+@keyframes bubble-wobble {
+  0%, 100% { transform: translateX(-4px) rotate(-3deg); }
+  50% { transform: translateX(4px) rotate(3deg); }
+}
+@media (prefers-reduced-motion: reduce) { .chat-bubble > span { animation: none; } }

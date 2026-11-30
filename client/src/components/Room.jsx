@@ -11,7 +11,7 @@ import { MoveKeys, Joystick, TeleportButton, useCoarsePointer, ObjectPopover, Ob
 import { ChatBox, PeerMenu } from './scene/Social';
 import { PRESETS, loadPresetBuffer } from './scene/presets';
 import { voice, volumeAt } from '../networking/voice';
-import { RENDER, VOICE } from './scene/config';
+import { BUBBLE, CHAT, RENDER, VOICE } from './scene/config';
 
 function loadColors() {
   try {
@@ -21,7 +21,7 @@ function loadColors() {
 }
 
 // SCENE
-function RoomScene({ teleporting, cooling, teleport, onTeleport, onTeleportRequest, nameLayer, objects, models, players, myId, space, active, placing, ghostColor, ghostRotation, panelRef,
+function RoomScene({ bubbleLayer, teleporting, cooling, teleport, onTeleport, onTeleportRequest, nameLayer, objects, models, players, myId, space, active, placing, ghostColor, ghostRotation, panelRef,
   onActivate, onHover, onDismiss, onUpdateObject, onSpin, onGhostSpin, onPlace, onMove, onPeer }) {
   const localPlayer = players.find(player => player.id === myId);
   const bounds = useMemo(() => floorBounds(space.floorSize), [space.floorSize]);
@@ -45,6 +45,7 @@ function RoomScene({ teleporting, cooling, teleport, onTeleport, onTeleportReque
       rotatable={space.allowRotation} objects={objects} onPlace={onPlace} onSpin={onGhostSpin} />}
 
     <NameTagTracker layer={nameLayer} />
+    <NameTagTracker layer={bubbleLayer} lift={BUBBLE.lift} bubble />
     <OtherPlayers players={players} myId={myId} gridMovement={space.gridMovement} objects={objects} onSelect={onPeer} />
     {localPlayer?.entered && <PlayerController bounds={bounds} localPlayer={localPlayer} objects={objects}
       collide={space.allowCollision} gridMovement={space.gridMovement} teleport={teleport}
@@ -68,6 +69,15 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
   const [cooling, setCooling] = useState(false);
   const [flash, setFlash] = useState(0);
   const nameLayer = useRef(null);
+  const bubbleLayer = useRef(null);
+  const [, setBubbleTick] = useState(0);
+  const bubbles = Object.values((chat || []).filter(message => Date.now() - message.at < CHAT.visibleMs)
+    .reduce((byPlayer, message) => ({ ...byPlayer, [message.from]: message }), {}));
+  useEffect(() => {
+    const timers = (chat || []).filter(message => Date.now() - message.at < CHAT.visibleMs)
+      .map(message => setTimeout(() => setBubbleTick(count => count + 1), CHAT.visibleMs - (Date.now() - message.at) + 30));
+    return () => timers.forEach(clearTimeout);
+  }, [chat]);
   const spinState = useRef(new Map());
   const latest = useRef(null);
 
@@ -270,7 +280,7 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
   else if ((hoveredId || activeId) && space.allowRotation) hint = LABELS.rotate;
 
   return <main className="shared-room">
-    <RoomScene nameLayer={nameLayer} objects={objects} models={models} players={players} myId={myId} space={space}
+    <RoomScene bubbleLayer={bubbleLayer} nameLayer={nameLayer} objects={objects} models={models} players={players} myId={myId} space={space}
       active={active} placing={placingShape} ghostColor={placingShape === 'model' ? '#ffffff' : colorOf(placingShape)} ghostRotation={ghostRotation} panelRef={panelRef}
       onActivate={setActiveId} onHover={setHoveredId} onDismiss={() => setActiveId(null)}
       onUpdateObject={stableUpdate} onSpin={stableSpin} onGhostSpin={spinGhost}
@@ -283,6 +293,11 @@ function Room({ room, objects, models, players, myId, ownerId, space, onAddObjec
           {player.settings?.name || 'PLAYER'}
           {player.voice?.on && <i className={`tag-voice${player.voice.muted ? ' is-muted' : ''}`}>{player.voice.muted ? 'MUTED' : 'MIC'}</i>}
         </span>
+      ))}
+    </div>
+    <div className="name-layer bubble-layer" ref={bubbleLayer}>
+      {bubbles.map(message => (
+        <span key={message.id || `${message.from}-${message.at}`} data-id={message.from} className="chat-bubble"><span>{message.text}</span></span>
       ))}
     </div>
     {dragging && <div className="drop-overlay"><span>DROP .GLB FILE TO ADD IT TO THE CATALOGUE</span></div>}

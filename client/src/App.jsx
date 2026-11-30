@@ -33,7 +33,7 @@ const SPACE_DEFAULTS = {
   guestsCanPlace: true, guestsCanDelete: true, snapToGrid: true, gridMovement: true, showGrid: true,
   brightness: 1, teleportCooldown: 5, infiniteVoid: false,
 };
-const SERVER_VERSION = 9;
+const SERVER_VERSION = 10;
 const OUTDATED_SERVER = 'SERVER IS OUT OF DATE. STOP IT AND RUN node server.js AGAIN (NAMES, TELEPORT AND MOVE EFFECTS NEED THE NEW SERVER).';
 
 // PROFILE
@@ -210,6 +210,7 @@ function App() {
           if (message.ownerId) setOwnerId(message.ownerId);
           break;
         case 'SPACE_UPDATED':
+          if (message.ownerId) setOwnerId(message.ownerId);
           if (message.by !== myIdRef.current) setSpace({ ...SPACE_DEFAULTS, ...message.space });
           break;
         case 'ENTERED_ROOM':
@@ -258,7 +259,8 @@ function App() {
       setStatus(newStatus);
       if (newStatus === 'disconnected' || newStatus === 'error') {
         stopVoice();
-        setRoom(null); setObjects([]); setPlayers([]);
+        setRoom(null); setObjects([]); setModels(new Map()); setPlayers([]); setChat([]); setMyId(null); setOwnerId(null); myIdRef.current = null;
+        setSpace({ ...SPACE_DEFAULTS });
         navigate('home');
       }
     });

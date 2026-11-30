@@ -5,7 +5,7 @@ const http = require('node:http');
 // VARIABLES
 const SERVER = {
   port: Number(process.env.PORT) || 3000,
-  version: 9,
+  version: 10,
   maxPlayers: 4,
   codeLength: 6,
   alphabet: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
@@ -216,11 +216,19 @@ function leaveRoom(socket) {
   socket.roomCode = null;
   socket.entered = false;
   socket.voice = { on: false, muted: false };
+  socket.posing = false;
   if (!room) return;
   room.players.delete(socket);
   if (room.players.size === 0) { rooms.delete(room.code); return; }
-  if (room.ownerId === socket.playerId) room.ownerId = [...room.players][0].playerId;
+  let voidEnded = false;
+  if (room.ownerId === socket.playerId) {
+    // Ownership passes to someone already in the room if possible, and the Infinite Void ends with its owner
+    const rest = [...room.players];
+    room.ownerId = (rest.find(player => player.entered) || rest[0]).playerId;
+    if (room.space.infiniteVoid) { room.space = { ...room.space, infiniteVoid: false }; voidEnded = true; }
+  }
   roomUpdate(room);
+  if (voidEnded) broadcast(room, 'SPACE_UPDATED', { space: room.space, by: null, ownerId: room.ownerId });
 }
 
 function joinRoom(socket, code, name) {
@@ -233,6 +241,7 @@ function joinRoom(socket, code, name) {
   leaveRoom(socket);
   socket.roomCode = code;
   socket.entered = false;
+  socket.posing = false;
   const bounds = roomBounds(room);
   const free = PLAYER.startPositions.find(spot => ![...room.players].some(other =>
     Math.hypot(other.position[0] - spot[0], other.position[2] - spot[2]) < 1)) || PLAYER.startPositions[0];
@@ -293,6 +302,7 @@ function enterRoom(socket) {
   const room = getRoom(socket);
   if (!room) return;
   socket.entered = true;
+  socket.posing = false;
   socket.lastMoveAt = Date.now();
   send(socket, 'ENTERED_ROOM', {
     code: room.code,
@@ -361,7 +371,7 @@ function relayVoiceSignal(socket, data) {
 function setPose(socket, data) {
   const room = getRoom(socket);
   if (!room || !socket.entered) return;
-  if (frozen(socket, room)) return;
+  if (data.on === true && frozen(socket, room)) return;
   socket.posing = data.on === true;
   broadcast(room, 'PLAYER_POSE', { playerId: socket.playerId, on: socket.posing });
 }
@@ -404,7 +414,16 @@ function updateSpace(socket, data) {
     next[key] = value;
   }
   const floorChanged = next.floorSize !== room.space.floorSize;
+  const voidStarted = next.infiniteVoid && !room.space.infiniteVoid;
   room.space = next;
+  if (voidStarted) {
+    // Everyone else is locked, so any pose they were holding is dropped
+    for (const player of room.players) {
+      if (player.playerId === room.ownerId || !player.posing) continue;
+      player.posing = false;
+      broadcast(room, 'PLAYER_POSE', { playerId: player.playerId, on: false });
+    }
+  }
   if (!next.allowVoiceChat) {
     for (const player of room.players) {
       if (!player.voice?.on) continue;
@@ -689,6 +708,7 @@ function closeIdleRooms() {
     for (const player of players) {
       player.roomCode = null;
       player.entered = false;
+      player.posing = false;
       player.voice = { on: false, muted: false };
       send(player, 'ERROR', { message: `Room closed after ${SERVER.roomIdleMinutes} minutes of inactivity.` });
       send(player, 'LEFT_ROOM');

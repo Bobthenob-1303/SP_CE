@@ -36,6 +36,10 @@ class VoiceChat {
     this.cache = new Map();
     this.userGain = new Map();
     this.userMuted = new Set();
+    this.chains = new Map();
+    this.retries = new Map();
+    this.timers = new Map();
+    this.lastSync = null;
   }
 
   configure({ sendSignal, myId }) {
@@ -71,6 +75,11 @@ class VoiceChat {
     this.cache.clear();
     this.userGain.clear();
     this.userMuted.clear();
+    this.chains.clear();
+    this.retries.clear();
+    for (const timer of this.timers.values()) clearTimeout(timer);
+    this.timers.clear();
+    this.lastSync = null;
   }
 
   setMuted(muted) {
@@ -80,6 +89,7 @@ class VoiceChat {
 
   sync(players, myId, allowed) {
     this.myId = myId;
+    this.lastSync = [players, myId, allowed];
     if (!this.on) return;
     if (!allowed) return;
     const wanted = new Set(players.filter(player => player.id !== myId && player.entered && player.voice?.on)
@@ -89,7 +99,7 @@ class VoiceChat {
   }
 
   openPeer(id, offer) {
-    const connection = new RTCPeerConnection({ iceServers: VOICE.iceServers });
+    const connection = new RTCPeerConnection({ iceServers: VOICE.iceServers, bundlePolicy: 'max-bundle', iceCandidatePoolSize: 2 });
     const peer = { connection, gain: null, analyser: null, audio: null, volume: 0, base: 0, queued: [], buffer: null };
     this.peers.set(id, peer);
     this.stream.getTracks().forEach(track => connection.addTrack(track, this.stream));
@@ -101,6 +111,7 @@ class VoiceChat {
     connection.onicecandidate = event => { if (event.candidate) this.sendSignal(id, { candidate: event.candidate }); };
     connection.ontrack = event => {
       const [stream] = event.streams;
+      this.context?.resume().catch(() => {});
       peer.audio = new Audio();
       peer.audio.srcObject = stream;
       peer.audio.muted = true;
@@ -116,8 +127,23 @@ class VoiceChat {
       peer.gain.connect(this.context.destination);
     };
     connection.onconnectionstatechange = () => {
-      if (connection.connectionState === 'failed') this.closePeer(id);
+      const state = connection.connectionState;
+      if (state === 'connected') {
+        this.retries.delete(id);
+        clearTimeout(peer.timer);
+        clearTimeout(peer.dropTimer);
+      } else if (state === 'failed') {
+        this.retry(id, connection);
+      } else if (state === 'disconnected') {
+        clearTimeout(peer.dropTimer);
+        peer.dropTimer = setTimeout(() => {
+          if (connection.connectionState === 'disconnected') this.retry(id, connection);
+        }, 4000);
+      }
     };
+    peer.timer = setTimeout(() => {
+      if (connection.connectionState !== 'connected') this.retry(id, connection);
+    }, VOICE.connectSeconds * 1000);
     if (offer) {
       connection.createOffer()
         .then(description => connection.setLocalDescription(description))
@@ -132,6 +158,8 @@ class VoiceChat {
     if (!peer) return;
     this.peers.delete(id);
     this.cache.delete(id);
+    clearTimeout(peer.timer);
+    clearTimeout(peer.dropTimer);
     peer.connection.onicecandidate = null;
     peer.connection.ontrack = null;
     peer.connection.close();
@@ -139,23 +167,52 @@ class VoiceChat {
     peer.gain?.disconnect();
   }
 
-  async handleSignal(from, signal) {
-    if (!this.on || !signal) return;
+  retry(id, connection) {
+    const peer = this.peers.get(id);
+    if (!peer || peer.connection !== connection) return;
+    this.closePeer(id);
+    const attempts = (this.retries.get(id) || 0) + 1;
+    this.retries.set(id, attempts);
+    if (attempts > VOICE.retryLimit || !this.on) return;
+    clearTimeout(this.timers.get(id));
+    this.timers.set(id, setTimeout(() => {
+      this.timers.delete(id);
+      if (this.on && this.lastSync) this.sync(...this.lastSync);
+    }, Math.min(500 * attempts, 3000)));
+  }
+
+  handleSignal(from, signal) {
+    if (!this.on || !signal) return Promise.resolve();
+    const previous = this.chains.get(from) || Promise.resolve();
+    const next = previous.then(() => this.processSignal(from, signal));
+    this.chains.set(from, next.catch(() => {}));
+    return next;
+  }
+
+  async flushQueued(peer) {
+    for (const candidate of peer.queued.splice(0)) await peer.connection.addIceCandidate(candidate).catch(() => {});
+  }
+
+  async processSignal(from, signal) {
+    if (!this.on) return;
     try {
       if (signal.description?.type === 'offer') {
         this.closePeer(from);
         const peer = this.openPeer(from, false);
         await peer.connection.setRemoteDescription(signal.description);
-        for (const candidate of peer.queued.splice(0)) await peer.connection.addIceCandidate(candidate);
+        await this.flushQueued(peer);
         const answer = await peer.connection.createAnswer();
         await peer.connection.setLocalDescription(answer);
         this.sendSignal(from, { description: peer.connection.localDescription });
       } else if (signal.description?.type === 'answer') {
-        await this.peers.get(from)?.connection.setRemoteDescription(signal.description);
+        const peer = this.peers.get(from);
+        if (!peer || peer.connection.signalingState !== 'have-local-offer') return;
+        await peer.connection.setRemoteDescription(signal.description);
+        await this.flushQueued(peer);
       } else if (signal.candidate) {
         const peer = this.peers.get(from);
         if (!peer) return;
-        if (peer.connection.remoteDescription) await peer.connection.addIceCandidate(signal.candidate);
+        if (peer.connection.remoteDescription) await peer.connection.addIceCandidate(signal.candidate).catch(() => {});
         else peer.queued.push(signal.candidate);
       }
     } catch (error) {

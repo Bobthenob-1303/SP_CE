@@ -195,7 +195,18 @@ export const VOICE = {
   headWiden: 0.07,
   maxBitrate: 24000,
   headSpeed: 20,
-  iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
+  iceServers: [
+    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:global.stun.twilio.com:3478'] },
+    ...(import.meta.env.VITE_TURN_URL
+      ? [{ urls: import.meta.env.VITE_TURN_URL.split(','), username: import.meta.env.VITE_TURN_USER, credential: import.meta.env.VITE_TURN_PASS }]
+      : [{
+        urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'],
+        username: 'openrelayproject',
+        credential: 'openrelayproject',
+      }]),
+  ],
+  connectSeconds: 12,
+  retryLimit: 6,
 };
 
 // AFTERIMAGE

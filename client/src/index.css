@@ -2197,3 +2197,11 @@ body {
   50% { transform: translateX(4px) rotate(3deg); }
 }
 @media (prefers-reduced-motion: reduce) { .chat-bubble > span { animation: none; } }
+
+
+/* TOUCH CATALOGUE */
+
+@media (hover: none) {
+  .catalogue-chip { opacity: 1; pointer-events: auto; }
+  .room-toolbar .catalogue-remove { display: block; }
+}

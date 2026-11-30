@@ -208,7 +208,14 @@ export function PlacementGhost({ bounds, shape, color, rotation, snap, rotatable
         if (event.nativeEvent.button !== 0) return;
         event.stopPropagation();
         const [x, z] = toCell(event.point);
+        if (event.nativeEvent.pointerType === 'touch') { cursor.current = [x, z]; return; }
         onPlace(x, z, event.nativeEvent.shiftKey);
+      }}
+      onPointerUp={event => {
+        if (event.nativeEvent.pointerType !== 'touch') return;
+        event.stopPropagation();
+        const [x, z] = toCell(event.point);
+        onPlace(x, z, false);
       }}
       onWheel={event => {
         if (!rotatable) return;
